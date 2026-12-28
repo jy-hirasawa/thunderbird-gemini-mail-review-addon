@@ -41,6 +41,8 @@ function loadPopup({
   const writes = [];
   const reads = [];
   const elements = new Map();
+  let previewReady;
+  const previewOpened = new Promise(resolve => { previewReady = resolve; });
   const browser = {
     storage: {
       local: {
@@ -94,7 +96,10 @@ function loadPopup({
           textContent: '',
           style: { display: 'none' },
           listeners: new Map(),
-          addEventListener(name, listener) { this.listeners.set(name, listener); },
+          addEventListener(name, listener) {
+            this.listeners.set(name, listener);
+            if (id === 'cancel-request' && name === 'click') previewReady();
+          },
           removeEventListener(name, listener) {
             if (this.listeners.get(name) === listener) this.listeners.delete(name);
           }
@@ -112,7 +117,8 @@ function loadPopup({
     console: { log() {}, warn() {}, error() {} }
   });
   vm.runInContext(source, context);
-  return { context, data, elements, reads, writes, change: (...args) => storageListener(...args) };
+  return { context, data, elements, reads, writes, previewOpened,
+    change: (...args) => storageListener(...args) };
 }
 
 const privacyDefaults = {
@@ -355,9 +361,10 @@ test('email review makes no API request until the displayed prompt is approved',
 
   const approved = create();
   const approvedReview = approved.context.analyzeEmail(false, true);
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await approved.previewOpened;
   assert.equal(calls.length, 0);
   assert.ok(approved.elements.has('request-preview'));
+  assert.equal(approved.elements.get('request-preview').style.display, 'block');
   const previewPrompt = approved.elements.get('preview-prompt').textContent;
   assert.match(previewPrompt, /Draft body/);
   assert.doesNotMatch(previewPrompt, /person@example\.org|PREVIEW_TEST_KEY/);
@@ -368,7 +375,7 @@ test('email review makes no API request until the displayed prompt is approved',
 
   const cancelled = create();
   const cancelledReview = cancelled.context.analyzeEmail(false, true);
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await cancelled.previewOpened;
   cancelled.elements.get('cancel-request').listeners.get('click')();
   await cancelledReview;
   assert.equal(calls.length, 1);
@@ -479,6 +486,8 @@ test('clearing cache invalidates a request that was already saving', async () =>
 test('a review that starts with caching disabled stays ineligible through re-enabling', async () => {
   let finishMigration;
   const migration = new Promise(resolve => { finishMigration = resolve; });
+  let migrationStarted;
+  const migrationReady = new Promise(resolve => { migrationStarted = resolve; });
   let finishDetails;
   let detailsStarted;
   const detailsReady = new Promise(resolve => { detailsStarted = resolve; });
@@ -489,7 +498,10 @@ test('a review that starts with caching disabled stays ineligible through re-ena
   const request = new Promise(resolve => { finishRequest = resolve; });
   const endpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent';
   const background = {
-    modelMigration: migration,
+    get modelMigration() {
+      migrationStarted();
+      return migration;
+    },
     GeminiModels: { defaultId: 'gemini-3.8-flash', endpoint: () => endpoint },
     GeminiApi: {
       validateEndpoint: value => ({ valid: true, url: value }),
@@ -529,15 +541,16 @@ test('a review that starts with caching disabled stays ineligible through re-ena
   popup.context.displayResults = () => {};
 
   const review = popup.context.analyzeEmail(false, true);
-  await new Promise(resolve => setTimeout(resolve, 10));
+  await migrationReady;
   setEnabled(true);
   finishMigration(true);
   await detailsReady;
   setEnabled(false);
   setEnabled(true);
   finishDetails();
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await popup.previewOpened;
   assert.ok(popup.elements.has('approve-request'), 'the privacy preview is open');
+  assert.equal(popup.elements.get('request-preview').style.display, 'block');
   setEnabled(false);
   setEnabled(true);
   popup.elements.get('approve-request').listeners.get('click')();
@@ -585,7 +598,7 @@ test('preview approval sends the captured prompt and model after settings change
   popup.context.displayResults = () => {};
 
   const review = popup.context.analyzeEmail(false, true);
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await popup.previewOpened;
   const previewPrompt = popup.elements.get('preview-prompt').textContent;
   assert.match(previewPrompt, /\[email address\]/);
   assert.doesNotMatch(previewPrompt, /alice@example\.org/);
@@ -639,7 +652,7 @@ test('untrusted email and mocked AI response remain data in preview, request, an
     });
   }
   const review = popup.context.analyzeEmail(false, true);
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await popup.previewOpened;
   const preview = popup.elements.get('preview-prompt').textContent;
   const displayedRequest = JSON.parse(preview);
   const instruction = displayedRequest.systemInstruction.parts[0].text;
@@ -786,6 +799,7 @@ test('cross-window hash reads wait for queued cache removals', async () => {
     data,
     runtime: { async getBackgroundPage() { return background; } }
   });
+  await popup.context.ensureCurrentCacheSchema();
   let releaseRemoval;
   let removalStarted;
   const started = new Promise(resolve => { removalStarted = resolve; });
@@ -796,10 +810,18 @@ test('cross-window hash reads wait for queued cache removals', async () => {
     await popup.context.browser.storage.local.remove(['lastCheckedHashes']);
   });
   await started;
+  let readQueued;
+  const queued = new Promise(resolve => { readQueued = resolve; });
+  const withCacheMutation = background.withCacheMutation;
+  background.withCacheMutation = operation => {
+    const result = withCacheMutation(operation);
+    readQueued();
+    return result;
+  };
   const reading = popup.context.getLastCheckedHash(
     13, 'endpoint', 'configuration'
   );
-  await new Promise(resolve => setTimeout(resolve, 10));
+  await queued;
   assert.equal(popup.reads.some(keys => keys === 'lastCheckedHashes'), false);
   releaseRemoval();
   await removal;
