@@ -10,6 +10,7 @@ const source = name => fs.readFileSync(path.join(root, name), 'utf8');
 const endpoint = id => `https://generativelanguage.googleapis.com/v1/models/${id}:generateContent`;
 const oldEndpoint = endpoint('gemini-2.5-flash');
 const defaultEndpoint = endpoint('gemini-3.5-flash-lite');
+const flash38Endpoint = endpoint('gemini-3.8-flash');
 
 async function startup(data, failWrite = false) {
   const writes = [];
@@ -104,13 +105,13 @@ test('options synchronize model and endpoint and use it in the connection test',
   assert.equal(element('gemini-model').value, 'gemini-3.5-flash-lite');
   const modelIds = element('gemini-model').children.map(option => option.value);
   assert.deepEqual(modelIds, ['gemini-3.5-flash-lite', 'gemini-3.8-flash', '']);
-  element('gemini-model').value = 'gemini-2.5-flash';
+  element('gemini-model').value = 'gemini-3.8-flash';
   element('gemini-model').listeners.change();
-  assert.equal(element('api-endpoint').value, oldEndpoint);
+  assert.equal(element('api-endpoint').value, flash38Endpoint);
   await context.testConnection();
-  assert.equal(fetched, oldEndpoint);
+  assert.equal(fetched, flash38Endpoint);
   await context.saveSettings();
-  assert.equal(data.geminiApiEndpoint, oldEndpoint);
+  assert.equal(data.geminiApiEndpoint, flash38Endpoint);
   element('api-endpoint').value = 'https://generativelanguage.googleapis.com/custom';
   element('api-endpoint').listeners.input();
   assert.equal(element('gemini-model').value, '');
@@ -132,7 +133,7 @@ test('options synchronize model and endpoint and use it in the connection test',
   await element('api-key').listeners.keypress({ key: 'Enter' });
   await context.saveSettings();
   await context.testConnection();
-  assert.equal(data.geminiApiEndpoint, oldEndpoint);
+  assert.equal(data.geminiApiEndpoint, flash38Endpoint);
   assert.equal(blockedRequests, 0);
 });
 
