@@ -137,12 +137,32 @@
     "description": "Heading for analysis results"
   },
   "sendAnywayButton": {
-    "message": "Envoyer quand même",
-    "description": "Button text to send email anyway"
+    "message": "Envoyer l’original sans modification",
+    "description": "Button to send the reviewed compose message unchanged"
   },
   "editEmailButton": {
     "message": "Modifier l'e-mail",
     "description": "Button text to edit email"
+  },
+  "revisionHeading": {
+    "message": "E-mail suggéré",
+    "description": "Heading for the revised email body"
+  },
+  "applyRevisionButton": {
+    "message": "Appliquer la suggestion",
+    "description": "Button to replace the compose body with the suggested revision"
+  },
+  "revisionPrivacyWarning": {
+    "message": "Cette suggestion ne peut pas être appliquée, car les filtres de confidentialité ont omis ou modifié une partie de l’e-mail. Vérifiez-la et modifiez-la manuellement afin de conserver le contenu exclu ou masqué.",
+    "description": "Warning shown when privacy filtering makes applying a revision unsafe"
+  },
+  "errorSendFailed": {
+    "message": "Le message n’a pas été envoyé. L’envoi a peut-être été annulé ou Thunderbird a rencontré une erreur. Vérifiez la fenêtre de rédaction avant de réessayer.",
+    "description": "Error shown when Thunderbird cannot complete sending"
+  },
+  "errorApplyRevisionFailed": {
+    "message": "La suggestion n’a pas pu être appliquée. Le texte d’origine a été restauré si possible.",
+    "description": "Error shown when updating the compose body fails"
   },
   "configureApiKeyLink": {
     "message": "Configurer la clé API et l'invite personnalisée",

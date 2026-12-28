@@ -15,6 +15,7 @@
   "permissions": [
     "storage",
     "compose",
+    "compose.send",
     "https://generativelanguage.googleapis.com/*"
   ],
   "background": {

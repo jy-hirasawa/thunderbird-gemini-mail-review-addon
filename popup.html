@@ -43,6 +43,13 @@
       </div>
       <h3 data-i18n="analysisResultsHeading">Analysis Results:</h3>
       <div id="analysis-content"></div>
+      <div id="revision-section" style="display: none;">
+        <h3 data-i18n="revisionHeading">Suggested email</h3>
+        <div id="revision-content"></div>
+        <div id="revision-warning" class="content-changed-indicator" style="display: none;">
+          <span data-i18n="revisionPrivacyWarning"></span>
+        </div>
+      </div>
       
       <!-- Prompt editing section in results -->
       <div id="results-prompt-section" class="results-prompt-section" style="display: none;">
@@ -56,8 +63,9 @@
         <button id="re-request" class="button" style="display: none;" data-i18n="reRequestButton">Request Again from Gemini</button>
       </div>
       <div class="button-group">
-        <button id="send-anyway" class="button" data-i18n="sendAnywayButton">Send Anyway</button>
+        <button id="send-anyway" class="button" data-i18n="sendAnywayButton">Send Original Unchanged</button>
         <button id="edit-email" class="button button-primary" data-i18n="editEmailButton">Edit Email</button>
+        <button id="apply-revision" class="button" data-i18n="applyRevisionButton">Apply Suggested Revision</button>
       </div>
     </div>
     <div id="request-preview" class="request-preview" style="display: none;">

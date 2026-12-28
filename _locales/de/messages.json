@@ -137,12 +137,32 @@
     "description": "Heading for analysis results"
   },
   "sendAnywayButton": {
-    "message": "Trotzdem senden",
-    "description": "Button text to send email anyway"
+    "message": "Original unverändert senden",
+    "description": "Button to send the reviewed compose message unchanged"
   },
   "editEmailButton": {
     "message": "E-Mail bearbeiten",
     "description": "Button text to edit email"
+  },
+  "revisionHeading": {
+    "message": "E-Mail-Vorschlag",
+    "description": "Heading for the revised email body"
+  },
+  "applyRevisionButton": {
+    "message": "Änderungsvorschlag übernehmen",
+    "description": "Button to replace the compose body with the suggested revision"
+  },
+  "revisionPrivacyWarning": {
+    "message": "Dieser Vorschlag kann nicht übernommen werden, da Datenschutzfilter Teile der E-Mail ausgelassen oder geändert haben. Prüfen und bearbeiten Sie ihn manuell, damit ausgelassene oder maskierte Inhalte erhalten bleiben.",
+    "description": "Warning shown when privacy filtering makes applying a revision unsafe"
+  },
+  "errorSendFailed": {
+    "message": "Die Nachricht wurde nicht gesendet. Möglicherweise wurde der Vorgang abgebrochen oder Thunderbird hat einen Fehler festgestellt. Prüfen Sie das Verfassen-Fenster, bevor Sie es erneut versuchen.",
+    "description": "Error shown when Thunderbird cannot complete sending"
+  },
+  "errorApplyRevisionFailed": {
+    "message": "Der Änderungsvorschlag konnte nicht übernommen werden. Der ursprüngliche Text wurde, falls möglich, wiederhergestellt.",
+    "description": "Error shown when updating the compose body fails"
   },
   "configureApiKeyLink": {
     "message": "API-Schlüssel und benutzerdefinierte Eingabeaufforderung konfigurieren",

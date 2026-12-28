@@ -137,12 +137,32 @@
     "description": "Heading for analysis results"
   },
   "sendAnywayButton": {
-    "message": "このまま送信",
-    "description": "Button text to send email anyway"
+    "message": "元のまま送信",
+    "description": "Button to send the reviewed compose message unchanged"
   },
   "editEmailButton": {
     "message": "メールを編集",
     "description": "Button text to edit email"
+  },
+  "revisionHeading": {
+    "message": "修正案",
+    "description": "Heading for the revised email body"
+  },
+  "applyRevisionButton": {
+    "message": "修正案を反映",
+    "description": "Button to replace the compose body with the suggested revision"
+  },
+  "revisionPrivacyWarning": {
+    "message": "プライバシーフィルターによりメールの一部が除外または変更されたため、この修正案は反映できません。除外・マスキングされた内容を維持するため、手動で確認・編集してください。",
+    "description": "Warning shown when privacy filtering makes applying a revision unsafe"
+  },
+  "errorSendFailed": {
+    "message": "メールを送信できませんでした。送信がキャンセルされたか、Thunderbirdでエラーが発生した可能性があります。再試行する前に作成画面を確認してください。",
+    "description": "Error shown when Thunderbird cannot complete sending"
+  },
+  "errorApplyRevisionFailed": {
+    "message": "修正案を反映できませんでした。可能な場合は元の本文を復元しました。",
+    "description": "Error shown when updating the compose body fails"
   },
   "configureApiKeyLink": {
     "message": "APIキー、カスタムプロンプトを設定",

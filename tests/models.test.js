@@ -253,7 +253,7 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
             async request(url) {
               requestedEndpoint = url;
                 if (failRequest) throw new Error('errorApiTimeout');
-              return 'review';
+              return JSON.stringify({ review: 'review', revisedBody: '', revisionNeeded: false });
             }
           }
         };
@@ -320,7 +320,8 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   assert.equal(displayed.length, 0);
   await context.analyzeEmail();
   assert.equal(requestedEndpoint, selectedEndpoint);
-  assert.equal(displayed.at(-1)[0], 'review');
+  assert.equal(displayed.at(-1)[0].review, 'review');
+  assert.equal(displayed.at(-1)[0].revisionNeeded, false);
   const newCacheId = (await context.buildRequestIdentity(
     { subject: 'subject', to: 'to', plainTextBody: 'body' }, '', selectedEndpoint,
     await context.getPrivacySettings()
@@ -334,7 +335,7 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   assert.equal(element('loading').style.display, 'none');
   failRequest = false;
   await context.analyzeEmail(true);
-  assert.equal(displayed.at(-1)[0], 'review');
+  assert.equal(displayed.at(-1)[0].review, 'review');
   context.localizeUI = () => {};
   context.loadCustomPromptTemplates = async () => {};
   context.updateTemplateSelectorOptions = async () => {};

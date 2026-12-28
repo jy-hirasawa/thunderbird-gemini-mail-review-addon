@@ -137,12 +137,32 @@
     "description": "Heading for analysis results"
   },
   "sendAnywayButton": {
-    "message": "仍然发送",
-    "description": "Button text to send email anyway"
+    "message": "保持原样发送",
+    "description": "Button to send the reviewed compose message unchanged"
   },
   "editEmailButton": {
     "message": "编辑电子邮件",
     "description": "Button text to edit email"
+  },
+  "revisionHeading": {
+    "message": "建议的邮件正文",
+    "description": "Heading for the revised email body"
+  },
+  "applyRevisionButton": {
+    "message": "应用修改建议",
+    "description": "Button to replace the compose body with the suggested revision"
+  },
+  "revisionPrivacyWarning": {
+    "message": "由于隐私过滤器省略或修改了邮件的部分内容，无法应用此建议。请手动检查和编辑，以保留被排除或屏蔽的内容。",
+    "description": "Warning shown when privacy filtering makes applying a revision unsafe"
+  },
+  "errorSendFailed": {
+    "message": "邮件未能发送。发送可能已取消，或 Thunderbird 遇到了错误。请在重试前检查撰写窗口。",
+    "description": "Error shown when Thunderbird cannot complete sending"
+  },
+  "errorApplyRevisionFailed": {
+    "message": "无法应用修改建议。如果可能，已恢复原始正文。",
+    "description": "Error shown when updating the compose body fails"
   },
   "configureApiKeyLink": {
     "message": "配置 API 密钥和自定义提示",

@@ -137,12 +137,32 @@
     "description": "Heading for analysis results"
   },
   "sendAnywayButton": {
-    "message": "Send Anyway",
-    "description": "Button text to send email anyway"
+    "message": "Send Original Unchanged",
+    "description": "Button to send the reviewed compose message unchanged"
   },
   "editEmailButton": {
     "message": "Edit Email",
     "description": "Button text to edit email"
+  },
+  "revisionHeading": {
+    "message": "Suggested email",
+    "description": "Heading for the revised email body"
+  },
+  "applyRevisionButton": {
+    "message": "Apply Suggested Revision",
+    "description": "Button to replace the compose body with the suggested revision"
+  },
+  "revisionPrivacyWarning": {
+    "message": "This revision cannot be applied because privacy filters omitted or changed parts of the email. Review and edit it manually to preserve excluded or masked content.",
+    "description": "Warning shown when privacy filtering makes applying a revision unsafe"
+  },
+  "errorSendFailed": {
+    "message": "The message was not sent. It may have been canceled or Thunderbird may have encountered an error. Check the compose window before trying again.",
+    "description": "Error shown when Thunderbird cannot complete sending"
+  },
+  "errorApplyRevisionFailed": {
+    "message": "The suggested revision could not be applied. The original body was restored if possible.",
+    "description": "Error shown when updating the compose body fails"
   },
   "configureApiKeyLink": {
     "message": "Configure API Key and Custom Prompt",
