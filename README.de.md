@@ -27,7 +27,9 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 
 ### Anforderungen
 
-- Thunderbird 102.0 oder höher
+- Mindestversion für die Installation: Thunderbird 102.0 (Angabe im Manifest; keine Aussage, dass jede Thunderbird-Version praktisch getestet wurde)
+- Empfohlen: das neueste Wartungsupdate der Thunderbird-153-ESR-Reihe oder die neueste reguläre Version; siehe [Thunderbird-Versionshinweise](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Manifest Version 2 wird beibehalten
 - Ein Google Gemini API-Schlüssel (kostenlose Version verfügbar)
 
 ## Einrichtung
@@ -121,6 +123,7 @@ Die KI überprüft auf:
 ## Datenschutzhinweis
 
 Dieses Add-on sendet Ihren E-Mail-Inhalt zur Analyse an Google's Gemini API. Ihre E-Mails werden gemäß [Google's Datenschutzerklärung](https://policies.google.com/privacy) verarbeitet.
+Laut den [Gemini-API-Bedingungen](https://ai.google.dev/gemini-api/terms) kann Google Inhalte und Antworten kostenloser Dienste zur Produktverbesserung verwenden; menschliche Prüfer können sie einsehen. Senden Sie keine personenbezogenen, vertraulichen oder sensiblen Informationen an kostenlose Dienste. Nach den Bedingungen für kostenpflichtige Dienste verwendet Google Prompts und Antworten nicht zur Produktverbesserung, kann sie jedoch zur Missbrauchsverhinderung, Sicherheit und für gesetzlich oder regulatorisch erforderliche Offenlegungen begrenzt protokollieren. Bei gesonderter Teilnahme an [Datenfreigabe oder Contributor Tier](https://aistudio.google.com/docs/logs-policy) können Daten nach den Bedingungen für kostenlose Dienste zur Produktverbesserung verwendet werden. Kostenpflichtige Nutzung bedeutet weder, dass nichts gespeichert wird, noch dass vertrauliche Informationen bedingungslos gesendet werden dürfen. Bedingungen und Datenverarbeitung können je nach Region, Vertrag und Abrechnungskonfiguration variieren; prüfen Sie die aktuellen Bedingungen und Ihre Kontoeinstellungen. Maskierung und Zitatausschluss garantieren nicht die vollständige Entfernung personenbezogener oder vertraulicher Informationen.
 
 **Sicherheitsfunktionen**:
 - API-Schlüssel und benutzerdefinierte Eingabeaufforderungen werden lokal mit AES-GCM-Verschlüsselung gespeichert

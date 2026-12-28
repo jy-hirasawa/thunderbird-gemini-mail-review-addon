@@ -27,7 +27,9 @@
 
 ### 要求
 
-- Thunderbird 102.0 或更高版本
+- 最低安装版本：Thunderbird 102.0（这是清单中的声明，不代表已在每个 Thunderbird 版本上进行实际测试）
+- 推荐：Thunderbird 153 ESR 系列的最新维护更新版，或最新常规版本；请参阅 [Thunderbird 发行说明](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- 继续使用 Manifest Version 2
 - Google Gemini API 密钥（有免费版本）
 
 ## 设置
@@ -121,6 +123,7 @@ AI 检查：
 ## 隐私声明
 
 此扩展将您的电子邮件内容发送到 Google 的 Gemini API 进行分析。您的电子邮件根据 [Google 隐私政策](https://policies.google.com/privacy)进行处理。
+根据 [Gemini API 条款](https://ai.google.dev/gemini-api/terms)，Google 可能使用免费服务中的提交内容和生成的回复来改进产品，人工审核人员也可能查看这些内容。请勿向免费服务提交个人、机密或敏感信息。根据付费服务条款，Google 不会使用提示或回复来改进产品，但可能为了防止滥用、保障安全以及履行法律或监管披露义务而在有限时间内记录这些内容。另行选择参加[数据共享或 Contributor Tier](https://aistudio.google.com/docs/logs-policy)可能允许依照免费服务条款使用数据来改进产品。付费并不意味着数据完全不会被保存，也不意味着可以无条件发送机密信息。适用条款和数据处理方式可能因地区、合同条件和结算配置而异；请查看最新条款和账户设置。遮盖和引用排除不能保证完全删除个人或机密信息。
 
 **安全功能**：
 - API 密钥和自定义提示使用 AES-GCM 加密本地存储

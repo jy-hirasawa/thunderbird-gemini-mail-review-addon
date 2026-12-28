@@ -210,17 +210,11 @@ Die KI-Analyse umfasst typischerweise:
 - **Lokale Speicherung**: API-Schlüssel und Cache liegen im Thunderbird-Profil. Der Cache speichert verschlüsselte Antworten und Zeitstempel; Profilzugriff bleibt ein Risiko.
 - **Datenschutzfilter**: Zitat-/Signaturerkennung und optionale Maskierung sind heuristisch und können Informationen übersehen oder Text entfernen.
 - **Übertragung**: Über HTTPS an Googles Gemini API; siehe [Googles Datenschutzrichtlinie](https://policies.google.com/privacy).
+- **Datenverarbeitung**: Laut den [Gemini-API-Bedingungen](https://ai.google.dev/gemini-api/terms) kann Google Eingaben und Antworten kostenloser Dienste zur Produktverbesserung verwenden; menschliche Prüfer können sie einsehen. Senden Sie keine personenbezogenen, vertraulichen oder sensiblen Informationen an kostenlose Dienste. Nach den Bedingungen für kostenpflichtige Dienste verwendet Google Prompts und Antworten nicht zur Produktverbesserung, kann sie aber zur Missbrauchsverhinderung, Sicherheit und für gesetzlich erforderliche Offenlegungen begrenzt protokollieren. Gesonderte Teilnahme an [Datenfreigabe oder Contributor Tier](https://aistudio.google.com/docs/logs-policy) kann die Produktverbesserung nach den Bedingungen für kostenlose Dienste erlauben. Kostenpflichtige Nutzung bedeutet weder null Speicherung noch eine bedingungslose Erlaubnis für vertrauliche Informationen. Bedingungen und Datenverarbeitung können je nach Region, Vertrag und Abrechnung variieren; prüfen Sie die aktuellen Bedingungen und Ihre Kontoeinstellungen. Maskierung und Zitatausschluss garantieren keine vollständige Entfernung personenbezogener oder vertraulicher Informationen.
 
 ## API-Nutzung und Limits
 
-Die kostenlose Stufe der Gemini API von Google umfasst:
-- 60 Anfragen pro Minute
-- Ausreichend für typische E-Mail-Nutzung
-
-Wenn Sie Limits überschreiten:
-- Sie sehen eine Fehlermeldung
-- Warten Sie eine Minute, bevor Sie es erneut versuchen
-- Erwägen Sie ein Upgrade Ihres API-Plans, falls erforderlich
+Die Ratenlimits variieren je nach Modell und Kontostufe und können sich ändern. Prüfen Sie bei einer Ratenbegrenzung die aktuellen [Ratenlimits der Gemini API](https://ai.google.dev/gemini-api/docs/rate-limits) und das Kontingent Ihres Kontos.
 
 ## Best Practices
 

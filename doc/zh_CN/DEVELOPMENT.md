@@ -10,21 +10,20 @@
 ### 组件交互流程
 1. 用户在 Thunderbird 中撰写电子邮件
 2. 用户点击撰写工具栏中的 "Gemini Mail Review" 按钮
-3. `popup.js` 打开并立即开始分析：
-   - 从本地存储中检索 API 密钥和端点
-   - 获取撰写详情（主题、收件人、正文）
-   - 清理内容以防止提示注入
-   - 通过配置的端点使用分析提示调用 Gemini API
-   - 在弹出窗口 UI 中显示结果
-4. 用户查看反馈并决定编辑或发送
+3. `popup.js` 打开模板选择器和提示编辑器；用户明确启动分析
+4. 加载项应用配置的隐私过滤器来准备请求；如果启用了预览（默认），会在发送前显示预览
+5. 用户批准后，请求才会发送到已配置的 Gemini 端点，结果以纯文本显示。这些措施可以降低风险，但不能防止提示注入，也不能保证 AI 结果准确。
 
 ### 文件结构
 ```
 ├── manifest.json          # 扩展清单
 ├── background.js          # 后台脚本（最小化）
+├── crypto-utils.js        # 本地加密工具
 ├── popup.html/css/js      # 主审查界面
 ├── options.html/css/js    # 设置页面
 ├── icons/                 # 扩展图标
+├── scripts/               # 版本和发布实用程序
+├── tests/                 # Node.js 自动化测试
 ├── package.json           # 项目元数据
 ├── README.md              # 用户文档
 ├── USAGE.md               # 使用指南
@@ -39,7 +38,7 @@
    - 存储在 browser.storage.local 中（其他扩展无法访问）
    - 通过 HTTP 头发送，而非 URL 参数
    - 除了发送到 Google API 外从不记录或传输
-   - 使用前进行格式验证
+   - 使用前验证端点；API 密钥的有效性最终由 Google 检查
 
 2. **内容清理**
    - 最大内容长度：10,000 字符
@@ -49,18 +48,11 @@
      - 行首的 Markdown 标题
      - 代码块分隔符
      - 水平线
-   - 防止提示注入攻击
 
 3. **类型安全**
    - 处理各种收件人格式（数组/字符串）
    - 全程采用防御性编程
    - 全面的错误处理
-
-### 安全扫描结果
-- CodeQL：0 个警告
-- 无 XSS 漏洞
-- 无注入漏洞
-- 无凭证泄露
 
 ## API 集成
 
@@ -172,7 +164,7 @@ https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:genera
 
 1. **API 依赖**：需要活跃的互联网连接和有效的 API 密钥
 2. **无附件分析**：无法检查实际附件存在
-3. **速率限制**：受 Google API 速率限制（免费层级 60 请求/分钟）
+3. **速率限制**：限制因模型和账户级别而异；请参阅 Google 的[当前 Gemini API 速率限制](https://ai.google.dev/gemini-api/docs/rate-limits)
 4. **仅纯文本**：分析纯文本正文，不包括 HTML 格式
 5. **非实时**：按需进行分析，而非边输入边分析
 6. **专注于英语**：AI 对英语电子邮件效果最好
@@ -188,7 +180,10 @@ https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:genera
 ### 开发命令
 ```bash
 # 验证 JavaScript 语法
-node --check *.js
+for file in *.js; do node --check "$file"; done
+
+# 运行所有自动化测试
+npm test
 
 # 验证 JSON
 python3 -m json.tool manifest.json
@@ -222,9 +217,10 @@ npm run start
 - 发布前彻底测试
 
 ### 浏览器兼容性
-- Thunderbird 102+：完全支持
-- 旧版本：可能缺少撰写 API 功能
-- 发布前在多个 Thunderbird 版本上测试
+- 清单中声明的最低安装版本：Thunderbird 102.0
+- 推荐：Thunderbird 153 ESR 系列的最新维护更新版，或最新常规版本
+- 继续使用 Manifest Version 2。静态源代码检查未发现专属 MV3 的依赖，但这并不能证明运行时兼容性。
+- 本次检查未在 Thunderbird 102、153 ESR 或最新常规版本上进行实际运行测试。请参阅 [Thunderbird 支持的 WebExtension API](https://developer.thunderbird.net/add-ons/mailextensions/supported-webextension-api)。
 
 ## 贡献指南
 

@@ -27,7 +27,9 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 
 ### Requisiti
 
-- Thunderbird 102.0 o successivo
+- Versione minima di installazione: Thunderbird 102.0 (dichiarazione del manifest; non significa che ogni versione di Thunderbird sia stata testata realmente)
+- Consigliato: l'ultimo aggiornamento di manutenzione della serie Thunderbird 153 ESR oppure l'ultima versione regolare; consulta le [note di rilascio di Thunderbird](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Si mantiene Manifest Version 2
 - Una chiave API Google Gemini (disponibile gratuitamente)
 
 ## Configurazione
@@ -121,6 +123,7 @@ L'IA controlla:
 ## Informativa sulla privacy
 
 Questa estensione invia il contenuto delle tue email all'API Gemini di Google per l'analisi. Le tue email vengono elaborate secondo l'[Informativa sulla privacy di Google](https://policies.google.com/privacy).
+Secondo i [termini dell'API Gemini](https://ai.google.dev/gemini-api/terms), Google può usare contenuti e risposte dei servizi gratuiti per migliorare i propri prodotti e revisori umani possono esaminarli. Non inviare informazioni personali, riservate o sensibili ai servizi gratuiti. Secondo i termini dei servizi a pagamento Google non usa prompt e risposte per migliorare i prodotti, ma può registrarli per un periodo limitato per prevenire abusi, garantire la sicurezza e soddisfare obblighi legali o normativi di divulgazione. L'adesione separata alla [condivisione dei dati o al Contributor Tier](https://aistudio.google.com/docs/logs-policy) può consentire il miglioramento dei prodotti secondo i termini dei servizi gratuiti. Il pagamento non significa assenza di conservazione né autorizzazione incondizionata a inviare informazioni riservate. Termini e trattamento dei dati possono variare in base a regione, contratto e configurazione della fatturazione; verifica i termini aggiornati e le impostazioni del tuo account. La mascheratura e l'esclusione delle citazioni non garantiscono la rimozione completa delle informazioni personali o riservate.
 
 **Funzionalità di sicurezza**:
 - Le chiavi API e i prompt personalizzati sono memorizzati localmente con crittografia AES-GCM

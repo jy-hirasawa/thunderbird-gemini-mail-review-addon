@@ -207,22 +207,15 @@ The AI analysis typically includes:
 
 ## Privacy and Security
 
-- **What's Sent**: Subject, recipients, and email body
-- **What's Not Sent**: Attachments, your API key (except to Google)
-- **Data Storage**: Your API key is stored locally in Thunderbird
-- **Data Transmission**: Sent securely via HTTPS to Google's Gemini API
-- **Retention**: Refer to Google's privacy policy for how they handle API data
+- **What's Sent**: The approved request contains the system instructions, subject, and processed email body, plus any selected custom prompt. The To field is excluded by default and is sent only if **Exclude To recipients** is disabled.
+- **What's Not Sent in the request body**: Attachments and the API key. The key is sent separately in the HTTPS request header.
+- **Data Storage**: The API key and cache are stored in the Thunderbird profile; profile access remains a risk.
+- **Data Transmission**: Requests are sent over HTTPS to Google's Gemini API.
+- **Data Handling**: Under the [Gemini API terms](https://ai.google.dev/gemini-api/terms), Google may use unpaid-service inputs and responses to improve its products, and human reviewers may examine them. Do not send personal, confidential, or sensitive information to unpaid services. Under the paid-service terms, Google does not use prompts or responses for product improvement, but may log them for a limited time for abuse prevention, security, and legally required disclosures. Opting in separately to [data sharing or the Contributor Tier](https://aistudio.google.com/docs/logs-policy) can permit product improvement under unpaid-service data terms. Paid use does not mean zero retention or unconditional permission to send confidential information. Terms and data handling can vary by region, contract, and billing configuration; check the current terms and your account settings. Masking and quote exclusion do not guarantee complete removal of personal or confidential information.
 
 ## API Usage and Limits
 
-The free tier of Google's Gemini API includes:
-- 60 requests per minute
-- Sufficient for typical email usage
-
-If you exceed limits:
-- You'll see an error message
-- Wait a minute before trying again
-- Consider upgrading your API plan if needed
+Rate limits vary by model and account tier and can change. Check Google's current [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) and your account's quota details if a request is rate-limited.
 
 ## Best Practices
 

@@ -26,7 +26,7 @@ Questo componente aggiuntivo memorizza i seguenti dati localmente in browser.sto
    - Fino a 3 modelli di prompt personalizzato con nomi e contenuto
    - Crittografati con la stessa chiave delle impostazioni usata per la chiave API
    - Stessa chiave di crittografia della chiave API
-   - Sanificati per prevenire attacchi di iniezione di prompt
+   - Vengono filtrati alcuni pattern noti; questo non previene tutti gli attacchi di prompt injection
    - Limitati a 100 caratteri per i nomi e 5.000 caratteri per il contenuto
    - I modelli non crittografati legacy vengono automaticamente migrati al prossimo salvataggio
 
@@ -278,3 +278,11 @@ Se scopri una vulnerabilità di sicurezza in questo componente aggiuntivo, segna
 - Le richieste sono limitate a HTTPS sulla porta 443 verso `generativelanguage.googleapis.com` e al percorso `/v1/models/{model}:generateContent`. Informazioni utente, parametri di query e frammenti vengono rifiutati; i reindirizzamenti non vengono seguiti.
 - Il test di connessione nelle impostazioni e la revisione delle e-mail usano lo stesso codice di richiesta. La chiave viene inviata nell'intestazione `x-goog-api-key`, mai nell'URL. Il test di connessione invia solo un prompt di prova generico, non il contenuto delle e-mail.
 - Le richieste e la lettura del corpo della risposta scadono dopo 30 secondi. Gli errori mostrati sono messaggi generici localizzati; le risposte grezze del server, le chiavi API e il contenuto delle e-mail non vengono inclusi nei messaggi di errore o nei log delle richieste.
+
+## Trattamento dei dati dell'API Gemini di Google
+
+Secondo i [termini dell'API Gemini](https://ai.google.dev/gemini-api/terms), Google può usare contenuti e risposte dei servizi gratuiti per migliorare i propri prodotti e revisori umani possono esaminarli. Non inviare informazioni personali, riservate o sensibili ai servizi gratuiti.
+
+Secondo i termini dei servizi a pagamento Google non usa prompt e risposte per migliorare i prodotti, ma può registrarli per un periodo limitato per prevenire abusi, garantire la sicurezza e soddisfare obblighi legali o normativi di divulgazione. L'adesione separata alla [condivisione dei dati o al Contributor Tier](https://aistudio.google.com/docs/logs-policy) può consentire il miglioramento dei prodotti secondo i termini dei servizi gratuiti. Il pagamento non significa assenza di conservazione né autorizzazione incondizionata a inviare informazioni riservate.
+
+Termini e trattamento dei dati possono variare in base a regione, contratto e configurazione della fatturazione; verifica i termini aggiornati e le impostazioni del tuo account. L'estensione non può determinare né garantire il trattamento dei dati da parte di Google. La mascheratura e l'esclusione delle citazioni non garantiscono la rimozione completa delle informazioni personali o riservate.

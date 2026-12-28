@@ -10,21 +10,20 @@ Il s'agit d'un module complémentaire Thunderbird qui intègre l'IA Gemini de Go
 ### Flux d'interaction des composants
 1. L'utilisateur rédige un e-mail dans Thunderbird
 2. L'utilisateur clique sur le bouton "Gemini Mail Review" dans la barre d'outils de composition
-3. `popup.js` s'ouvre et démarre immédiatement l'analyse :
-   - Récupère la clé API et le point de terminaison depuis le stockage local
-   - Récupère les détails de composition (sujet, destinataires, corps)
-   - Nettoie le contenu pour prévenir l'injection de prompt
-   - Appelle l'API Gemini avec le prompt d'analyse via le point de terminaison configuré
-   - Affiche les résultats dans l'interface utilisateur popup
-4. L'utilisateur examine les commentaires et décide de modifier ou d'envoyer
+3. `popup.js` ouvre le sélecteur de modèles et l'éditeur de prompt ; l'utilisateur lance explicitement l'analyse
+4. Le module prépare la requête avec les filtres de confidentialité configurés et affiche un aperçu avant l'envoi si l'aperçu est activé (par défaut)
+5. Après approbation, la requête est envoyée au point de terminaison Gemini configuré et le résultat est affiché en texte brut. Ces mesures réduisent les risques, mais n'empêchent pas l'injection de prompt et ne garantissent pas l'exactitude des réponses de l'IA.
 
 ### Structure des fichiers
 ```
 ├── manifest.json          # Manifeste de l'extension
 ├── background.js          # Script d'arrière-plan (minimal)
+├── crypto-utils.js        # Utilitaires de chiffrement local
 ├── popup.html/css/js      # Interface principale de révision
 ├── options.html/css/js    # Page de paramètres
 ├── icons/                 # Icônes de l'extension
+├── scripts/               # Utilitaires de version et de publication
+├── tests/                 # Tests automatisés Node.js
 ├── package.json           # Métadonnées du projet
 ├── README.md              # Documentation utilisateur
 ├── USAGE.md               # Guide d'utilisation
@@ -39,7 +38,7 @@ Il s'agit d'un module complémentaire Thunderbird qui intègre l'IA Gemini de Go
    - Stockée dans browser.storage.local (non accessible aux autres extensions)
    - Envoyée via l'en-tête HTTP, pas le paramètre URL
    - Jamais enregistrée ou transmise sauf à l'API Google
-   - Validation du format avant utilisation
+   - Validation du point de terminaison avant utilisation ; Google vérifie finalement la validité de la clé API
 
 2. **Nettoyage du contenu**
    - Longueur de contenu maximale : 10 000 caractères
@@ -172,7 +171,7 @@ Le module complémentaire prend en charge jusqu'à 3 modèles de prompt personna
 
 1. **Dépendance API** : Nécessite une connexion Internet active et une clé API valide
 2. **Pas d'analyse des pièces jointes** : Ne peut pas vérifier la présence réelle de pièces jointes
-3. **Limites de taux** : Soumis aux limites de taux de l'API Google (60 req/min sur le niveau gratuit)
+3. **Limites de débit** : Elles varient selon le modèle et le niveau du compte ; consultez les [limites actuelles de l'API Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) de Google.
 4. **Texte brut uniquement** : Analyse le corps en texte brut, pas le formatage HTML
 5. **Pas en temps réel** : L'analyse se produit à la demande, pas pendant que vous tapez
 6. **Axé sur l'anglais** : L'IA fonctionne mieux avec les e-mails en anglais
@@ -188,7 +187,10 @@ Le module complémentaire prend en charge jusqu'à 3 modèles de prompt personna
 ### Commandes de développement
 ```bash
 # Valider la syntaxe JavaScript
-node --check *.js
+for file in *.js; do node --check "$file"; done
+
+# Exécuter tous les tests automatisés
+npm test
 
 # Valider JSON
 python3 -m json.tool manifest.json
@@ -222,9 +224,10 @@ Si Google modifie l'API Gemini :
 - Tester minutieusement avant la version
 
 ### Compatibilité du navigateur
-- Thunderbird 102+ : Entièrement pris en charge
-- Versions plus anciennes : Peuvent manquer de fonctionnalités de l'API de composition
-- Tester sur plusieurs versions de Thunderbird avant la version
+- Version minimale déclarée dans le manifeste : Thunderbird 102.0
+- Recommandé : la dernière mise à jour de maintenance de la série Thunderbird 153 ESR ou la dernière version standard
+- Manifest Version 2 est conservé. L'analyse statique du code source n'a trouvé aucune dépendance propre à MV3, mais ne prouve pas la compatibilité à l'exécution.
+- Thunderbird 102, 153 ESR et la dernière version standard n'ont pas été testés en conditions réelles pour cette vérification. Consultez les [API WebExtension prises en charge par Thunderbird](https://developer.thunderbird.net/add-ons/mailextensions/supported-webextension-api).
 
 ## Directives de contribution
 

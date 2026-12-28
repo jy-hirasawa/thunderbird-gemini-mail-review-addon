@@ -210,17 +210,11 @@ L'analisi dell'IA include tipicamente:
 - **Archiviazione locale**: La chiave API e la cache sono nel profilo Thunderbird. La cache conserva risposte crittografate e timestamp; l'accesso al profilo resta un rischio.
 - **Filtri privacy**: Il rilevamento di citazioni/firme e la mascheratura facoltativa sono euristici e possono non rilevare informazioni o rimuovere testo.
 - **Trasmissione**: Tramite HTTPS all'API Gemini di Google; consulta l'[Informativa sulla privacy di Google](https://policies.google.com/privacy).
+- **Trattamento dei dati**: Secondo i [termini dell'API Gemini](https://ai.google.dev/gemini-api/terms), Google può usare contenuti e risposte dei servizi gratuiti per migliorare i prodotti e revisori umani possono esaminarli. Non inviare informazioni personali, riservate o sensibili ai servizi gratuiti. Secondo i termini dei servizi a pagamento Google non usa prompt e risposte per migliorare i prodotti, ma può registrarli per un periodo limitato per prevenire abusi, garantire la sicurezza e soddisfare obblighi legali di divulgazione. L'adesione separata alla [condivisione dei dati o al Contributor Tier](https://aistudio.google.com/docs/logs-policy) può consentire il miglioramento dei prodotti secondo i termini dei servizi gratuiti. Il pagamento non significa assenza di conservazione né autorizzazione incondizionata a inviare informazioni riservate. Termini e trattamento possono variare per regione, contratto e fatturazione; verifica i termini aggiornati e le impostazioni del tuo account. La mascheratura e l'esclusione delle citazioni non garantiscono la rimozione completa delle informazioni personali o riservate.
 
 ## Utilizzo e limiti dell'API
 
-Il piano gratuito dell'API Gemini di Google include:
-- 60 richieste al minuto
-- Sufficiente per un utilizzo tipico delle email
-
-Se superi i limiti:
-- Vedrai un messaggio di errore
-- Attendi un minuto prima di riprovare
-- Considera di aggiornare il tuo piano API se necessario
+I limiti di frequenza variano in base al modello e al livello dell'account e possono cambiare. Se una richiesta viene limitata, consulta i [limiti di frequenza attuali dell'API Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) e la quota del tuo account.
 
 ## Best practice
 

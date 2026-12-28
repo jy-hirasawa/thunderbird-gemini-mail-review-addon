@@ -26,7 +26,7 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
    - Jusqu'à 3 modèles de prompt personnalisés avec noms et contenu
    - Chiffrés avec la même clé de paramètres que la clé API
    - Même clé de chiffrement que la clé API
-   - Nettoyés pour prévenir les attaques par injection de prompt
+   - Un filtrage limité de motifs connus est appliqué ; cela ne prévient pas toutes les attaques par injection de prompt
    - Limités à 100 caractères pour les noms et 5000 caractères pour le contenu
    - Les modèles non chiffrés hérités sont automatiquement migrés lors de la prochaine sauvegarde
 
@@ -278,3 +278,11 @@ Si vous découvrez une vulnérabilité de sécurité dans ce module complémenta
 - Les requêtes sont limitées à HTTPS sur le port 443 vers `generativelanguage.googleapis.com` et au chemin `/v1/models/{model}:generateContent`. Les informations utilisateur, paramètres de requête et fragments sont refusés ; les redirections ne sont pas suivies.
 - Le test de connexion des paramètres et la révision des e-mails utilisent le même code de requête. La clé est envoyée dans l'en-tête `x-goog-api-key`, jamais dans l'URL. Le test de connexion envoie uniquement une invite de test générique, pas le contenu d'un e-mail.
 - Les requêtes et la lecture du corps de réponse expirent après 30 secondes. Les erreurs affichées sont des messages génériques localisés ; les réponses brutes du serveur, les clés API et le contenu des e-mails ne figurent ni dans les messages d'erreur ni dans les journaux de requêtes.
+
+## Traitement des données par l'API Gemini de Google
+
+Selon les [conditions de l'API Gemini](https://ai.google.dev/gemini-api/terms), Google peut utiliser les contenus et réponses des services gratuits pour améliorer ses produits, et des personnes peuvent les examiner. N'envoyez pas d'informations personnelles, confidentielles ou sensibles aux services gratuits.
+
+Selon les conditions des services payants, Google n'utilise pas les prompts ni les réponses pour améliorer ses produits, mais peut les journaliser pendant une durée limitée pour prévenir les abus, assurer la sécurité et répondre aux obligations légales ou réglementaires de divulgation. Une participation distincte au [partage des données ou au Contributor Tier](https://aistudio.google.com/docs/logs-policy) peut autoriser l'amélioration des produits selon les conditions des services gratuits. Un service payant ne signifie ni absence de conservation ni autorisation inconditionnelle d'envoyer des informations confidentielles.
+
+Les conditions et traitements peuvent varier selon la région, le contrat et la configuration de facturation ; vérifiez les conditions en vigueur et les paramètres de votre compte. Ce module ne peut ni déterminer ni garantir le traitement par Google. Le masquage et l'exclusion des citations ne garantissent pas la suppression complète des informations personnelles ou confidentielles.

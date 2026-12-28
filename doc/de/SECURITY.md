@@ -278,3 +278,11 @@ Wenn Sie eine Sicherheitslücke in diesem Add-on entdecken, melden Sie sie bitte
 - Anfragen sind auf HTTPS über Port 443 an `generativelanguage.googleapis.com` und den Pfad `/v1/models/{model}:generateContent` beschränkt. Benutzerinformationen, Abfragezeichenfolgen und Fragmente werden abgelehnt; Weiterleitungen werden nicht verfolgt.
 - Verbindungstest in den Einstellungen und E-Mail-Prüfung verwenden denselben Anfragecode. Der Schlüssel wird im Header `x-goog-api-key`, niemals in der URL, gesendet. Der Verbindungstest sendet nur einen allgemeinen Testprompt und keine E-Mail-Inhalte.
 - Anfragen und das Lesen des Antworttexts haben ein Zeitlimit von 30 Sekunden. Angezeigte Fehler sind lokalisierte allgemeine Meldungen; rohe Serverantworten, API-Schlüssel und E-Mail-Inhalte erscheinen weder in Fehlermeldungen noch in Anfrageprotokollen.
+
+## Datenverarbeitung durch die Google Gemini API
+
+Laut den [Gemini-API-Bedingungen](https://ai.google.dev/gemini-api/terms) kann Google Inhalte und Antworten kostenloser Dienste zur Produktverbesserung verwenden; menschliche Prüfer können sie einsehen. Senden Sie keine personenbezogenen, vertraulichen oder sensiblen Informationen an kostenlose Dienste.
+
+Nach den Bedingungen für kostenpflichtige Dienste verwendet Google Prompts und Antworten nicht zur Produktverbesserung, kann sie jedoch zur Missbrauchsverhinderung, Sicherheit und für gesetzlich oder regulatorisch erforderliche Offenlegungen begrenzt protokollieren. Bei gesonderter Teilnahme an [Datenfreigabe oder Contributor Tier](https://aistudio.google.com/docs/logs-policy) können Daten nach den Bedingungen für kostenlose Dienste zur Produktverbesserung verwendet werden. Kostenpflichtige Nutzung bedeutet weder, dass nichts gespeichert wird, noch dass vertrauliche Informationen bedingungslos gesendet werden dürfen.
+
+Bedingungen und Datenverarbeitung können je nach Region, Vertrag und Abrechnungskonfiguration variieren; prüfen Sie die aktuellen Bedingungen und Ihre Kontoeinstellungen. Das Add-on kann Googles Datenverarbeitung weder feststellen noch garantieren. Maskierung und Zitatausschluss garantieren nicht die vollständige Entfernung personenbezogener oder vertraulicher Informationen.

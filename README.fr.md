@@ -27,7 +27,9 @@ Une extension Thunderbird qui utilise l'IA Gemini de Google pour vérifier vos e
 
 ### Exigences
 
-- Thunderbird 102.0 ou ultérieur
+- Version minimale d’installation : Thunderbird 102.0 (déclaration du manifeste ; cela ne signifie pas que chaque version de Thunderbird a été testée en conditions réelles)
+- Recommandé : la dernière mise à jour de maintenance de la série Thunderbird 153 ESR ou la dernière version standard ; voir les [notes de version de Thunderbird](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Manifest Version 2 est conservé
 - Une clé API Google Gemini (version gratuite disponible)
 
 ## Configuration
@@ -121,6 +123,7 @@ L'IA vérifie:
 ## Avis de confidentialité
 
 Cette extension envoie le contenu de votre e-mail à l'API Gemini de Google pour analyse. Vos e-mails sont traités conformément à la [Politique de confidentialité de Google](https://policies.google.com/privacy).
+Selon les [conditions de l'API Gemini](https://ai.google.dev/gemini-api/terms), Google peut utiliser les contenus et réponses des services gratuits pour améliorer ses produits, et des personnes peuvent les examiner. N'envoyez pas d'informations personnelles, confidentielles ou sensibles aux services gratuits. Selon les conditions des services payants, Google n'utilise pas les prompts ni les réponses pour améliorer ses produits, mais peut les journaliser pendant une durée limitée pour prévenir les abus, assurer la sécurité et répondre aux obligations légales ou réglementaires de divulgation. Une participation distincte au [partage des données ou au Contributor Tier](https://aistudio.google.com/docs/logs-policy) peut autoriser l'amélioration des produits selon les conditions des services gratuits. Un service payant ne signifie ni absence de conservation ni autorisation inconditionnelle d'envoyer des informations confidentielles. Les conditions et traitements peuvent varier selon la région, le contrat et la configuration de facturation ; vérifiez les conditions en vigueur et les paramètres de votre compte. Le masquage et l'exclusion des citations ne garantissent pas la suppression complète des informations personnelles ou confidentielles.
 
 **Fonctionnalités de sécurité**:
 - Les clés API et les invites personnalisées sont stockées localement avec chiffrement AES-GCM
