@@ -242,5 +242,13 @@ If Google changes the Gemini API:
 6. Update documentation if behavior changes
 7. Test manually in Thunderbird
 
+## Branch and Release Workflow
+
+- Open and merge issue-specific pull requests into `develop`.
+- After integration and verification, merge `develop` into `main` to publish a release.
+- Pull requests targeting `main`, `master`, or `develop`, pushes to those branches, and manual workflow runs build an XPI. The build workflow uploads it as an Actions artifact; download it from the workflow run's **Artifacts** section.
+- Automatic releases run only after a successful push to `main`. In the normal workflow, this is the push created by merging the verified changes into `main`; the workflow itself cannot distinguish that from a direct push, so the repository's branch rules must prevent direct pushes.
+- Manual runs and builds for `develop` or `master` do not publish releases.
+
 ## License
 MIT License - See LICENSE file
