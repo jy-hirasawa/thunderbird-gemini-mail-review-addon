@@ -11,9 +11,10 @@ English | [日本語](USAGE.ja.md) | [Deutsch](USAGE.de.md) | [Français](USAGE.
    - Go to **Tools** → **Add-ons and Themes**
    - Find **Gemini Mail Review** and click **Preferences**
    - Enter your Gemini API key
-   - (Optional) Customize the API endpoint URL to use a different Gemini model
+   - Choose a model from the list, or enter a custom API endpoint URL, then save the settings.
      - Default: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
      - For another model, use an available model ID from Google's [Gemini API model catalog](https://ai.google.dev/gemini-api/docs/models).
+     - The old default `gemini-2.5-flash` endpoint is migrated once on update; custom endpoints and other settings are preserved.
    - (Optional) Add custom prompt templates to customize how Gemini analyzes your emails
      - You can save up to 3 custom prompt templates with names
      - Each template can have a descriptive name and custom instructions

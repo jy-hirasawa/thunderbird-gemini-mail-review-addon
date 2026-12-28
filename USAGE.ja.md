@@ -11,9 +11,10 @@
    - **ツール** → **アドオンとテーマ** を開く
    - **Gemini Mail Review** を見つけて **設定** をクリック
    - Gemini API キーを入力
-   - （オプション）別の Gemini モデルを使用するために API エンドポイント URL をカスタマイズ
+   - 一覧からモデルを選択するか独自の API エンドポイント URL を入力し、設定を保存
      - デフォルト: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
      - 別のモデルを使う場合は、Google の [Gemini API モデル一覧](https://ai.google.dev/gemini-api/docs/models)にある利用可能なモデル ID を指定してください。
+     - 更新時に旧デフォルトの `gemini-2.5-flash` エンドポイントを一度だけ移行します。独自エンドポイントやその他の設定は保持されます。
    - （オプション）Gemini がメールを分析する方法をカスタマイズするためにカスタムプロンプトテンプレートを追加
      - 最大3つのカスタムプロンプトテンプレートを名前付きで保存できます
      - 各テンプレートには説明的な名前とカスタム指示を設定できます
