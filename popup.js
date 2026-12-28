@@ -25,6 +25,47 @@ function localizeUI() {
 let currentTab = null;
 let cachedTTL = null; // Cache the TTL value to avoid redundant storage reads
 let customPromptTemplates = null; // Store loaded templates
+let cacheWriteGeneration = 0;
+let cacheSchemaReady = null;
+const CURRENT_CACHE_SCHEMA_VERSION = 2;
+
+const DEFAULT_PRIVACY_SETTINGS = {
+  excludeRecipients: true,
+  excludeQuotedText: true,
+  excludeSignature: true,
+  maskEmailAddresses: false,
+  maskPhoneNumbers: false,
+  previewBeforeSend: true,
+  cacheEnabled: true
+};
+
+async function getPrivacySettings() {
+  const settings = await browser.storage.local.get(Object.keys(DEFAULT_PRIVACY_SETTINGS));
+  return Object.fromEntries(Object.entries(DEFAULT_PRIVACY_SETTINGS).map(([key, defaultValue]) => [
+    key,
+    typeof settings[key] === 'boolean' ? settings[key] : defaultValue
+  ]));
+}
+
+async function isCacheEnabled() {
+  const { cacheEnabled } = await browser.storage.local.get('cacheEnabled');
+  return cacheEnabled !== false;
+}
+
+async function ensureCurrentCacheSchema() {
+  if (!cacheSchemaReady) {
+    cacheSchemaReady = (async () => {
+      const { privacyCacheSchemaVersion } = await browser.storage.local.get('privacyCacheSchemaVersion');
+      if (privacyCacheSchemaVersion === CURRENT_CACHE_SCHEMA_VERSION) return;
+      await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+      await browser.storage.local.set({ privacyCacheSchemaVersion: CURRENT_CACHE_SCHEMA_VERSION });
+    })().catch(error => {
+      cacheSchemaReady = null;
+      throw error;
+    });
+  }
+  await cacheSchemaReady;
+}
 
 // Cache retention period constants (must match options.js)
 const DEFAULT_CACHE_RETENTION_DAYS = 7;
@@ -63,6 +104,9 @@ async function getCacheTTL() {
 // Listen for storage changes to invalidate cached TTL
 browser.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === 'local') {
+    if (changes.cacheEnabled && changes.cacheEnabled.newValue === false) {
+      cacheWriteGeneration++;
+    }
     if (changes.cacheRetentionDays) {
       // Invalidate cached TTL when setting changes
       cachedTTL = null;
@@ -167,13 +211,9 @@ function handleTemplateChange(selectorId, promptEditId) {
 
 // Generate a unique ID for an email based on its content
 async function generateEmailId(emailContent) {
-  // Use JSON serialization to ensure unique and collision-free hashing
-  const contentObject = {
-    subject: emailContent.subject || '',
-    to: emailContent.to || '',
-    body: emailContent.body || ''
-  };
-  const contentString = JSON.stringify(contentObject);
+  const contentString = typeof emailContent === 'string'
+    ? emailContent
+    : JSON.stringify(emailContent);
   
   // Use crypto.subtle to generate SHA-256 hash
   const encoder = new TextEncoder();
@@ -257,6 +297,8 @@ async function cleanupExpiredCache(cache, cacheTTL) {
 // Get cached response for an email ID
 async function getCachedResponse(emailId) {
   try {
+    if (!await isCacheEnabled()) return null;
+    await ensureCurrentCacheSchema();
     const cacheTTL = await getCacheTTL();
     const result = await browser.storage.local.get('geminiCache');
     const cache = result.geminiCache || {};
@@ -331,8 +373,9 @@ async function getLastCheckedHash(tabId, apiEndpoint) {
 }
 
 // Save the last checked content hash for a tab
-async function saveLastCheckedHash(tabId, cacheId, apiEndpoint) {
+async function saveLastCheckedHash(tabId, cacheId, apiEndpoint, writeGeneration = cacheWriteGeneration) {
   try {
+    if (writeGeneration !== cacheWriteGeneration || !await isCacheEnabled()) return;
     const result = await browser.storage.local.get('lastCheckedHashes');
     const hashes = result.lastCheckedHashes || {};
     
@@ -365,15 +408,19 @@ async function saveLastCheckedHash(tabId, cacheId, apiEndpoint) {
       delete hashes[oldestKey];
     }
     
-    await browser.storage.local.set({ lastCheckedHashes: hashes });
+    if (writeGeneration === cacheWriteGeneration && await isCacheEnabled()) {
+      await browser.storage.local.set({ lastCheckedHashes: hashes });
+    }
   } catch (error) {
     console.error('Error saving last checked hash');
   }
 }
 
 // Save response to cache
-async function saveCachedResponse(emailId, response, customPrompt) {
+async function saveCachedResponse(emailId, response, writeGeneration) {
   try {
+    if (writeGeneration !== cacheWriteGeneration || !await isCacheEnabled()) return;
+    await ensureCurrentCacheSchema();
     const cacheTTL = await getCacheTTL();
     const result = await browser.storage.local.get('geminiCache');
     const cache = result.geminiCache || {};
@@ -384,8 +431,7 @@ async function saveCachedResponse(emailId, response, customPrompt) {
     // Prepare the cache entry
     const cacheEntry = {
       response: response,
-      timestamp: Date.now(),
-      customPrompt: customPrompt || ''
+      timestamp: Date.now()
     };
     
     // Encrypt the cache entry using emailId as key
@@ -437,7 +483,9 @@ async function saveCachedResponse(emailId, response, customPrompt) {
       }
     }
     
-    await browser.storage.local.set({ geminiCache: cache });
+    if (writeGeneration === cacheWriteGeneration && await isCacheEnabled()) {
+      await browser.storage.local.set({ geminiCache: cache });
+    }
   } catch (error) {
     console.error('Error saving cached response');
   }
@@ -507,18 +555,113 @@ function sanitizeContent(content) {
   return sanitized;
 }
 
-// Call Gemini API
-async function analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt, geminiApi) {
-  // Sanitize email content
-  const sanitizedSubject = sanitizeContent(emailContent.subject || browser.i18n.getMessage('emailNoSubject'));
-  const sanitizedTo = sanitizeContent(emailContent.to || browser.i18n.getMessage('emailNoRecipient'));
-  const sanitizedBody = sanitizeContent(emailContent.body || browser.i18n.getMessage('emailEmptyBody'));
+function extractPlainText(content) {
+  if (!content || !/<[a-z][\s\S]*>/i.test(content) || typeof DOMParser === 'undefined') return content || '';
+  const parsed = new DOMParser().parseFromString(content, 'text/html');
+  parsed.querySelectorAll('script, style, head, title, [hidden], [aria-hidden="true"]')
+    .forEach(element => element.remove());
+  const blocks = new Set(['ADDRESS', 'ARTICLE', 'BLOCKQUOTE', 'DIV', 'FOOTER', 'H1', 'H2', 'H3',
+    'H4', 'H5', 'H6', 'HEADER', 'LI', 'OL', 'P', 'SECTION', 'TABLE', 'TR', 'UL']);
+  const textFromNode = node => {
+    if (node.nodeType === 3) return node.nodeValue;
+    if (node.nodeType !== 1) return '';
+    if (node.tagName === 'IMG') return node.getAttribute('alt') || '';
+    const text = Array.from(node.childNodes, textFromNode).join('');
+    return node.tagName === 'BR' || blocks.has(node.tagName) ? `${text}\n` : text;
+  };
+  return textFromNode(parsed.body).replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function removeQuotedText(content) {
+  const lines = content.split(/\r?\n/);
+  const quoteStart = lines.findIndex((line, index) => {
+    if (/^\s*>/.test(line) ||
+        /^\s*(?:-{2,}\s*)?(?:original message|forwarded message)(?:\s*-{2,})?\s*$/i.test(line) ||
+        /^\s*begin forwarded message\s*:/i.test(line) ||
+        /^\s*On .{1,200}\bwrote:\s*$/i.test(line) ||
+        /^\s*Am .{1,200}\bschrieb .{1,120}:\s*$/i.test(line) ||
+        /^\s*(?:Le .{1,200}\ba écrit|Il .{1,200}\bha scritto)\s*[:：]?\s*$/i.test(line) ||
+        /^\s*在.{1,200}写道[：:]?\s*$/.test(line) ||
+        /^\s*[-－]{2,}\s*転送メッセージ\s*[-－]{2,}\s*$/.test(line)) return true;
+    if (!/^\s*(?:From|De|Von|Da|差出人|送信者|发件人)\s*[:：]/i.test(line)) return false;
+    const following = lines.slice(index + 1, index + 5);
+    return following.some(next =>
+      /^\s*(?:Sent|Date|To|Subject|Cc|Envoyé|Objet|À|Inviato|Oggetto|发送时间|日期|收件人|主题|送信日時|宛先|件名)\s*[:：]/i.test(next)
+    );
+  });
+  return quoteStart < 0 ? content : lines.slice(0, quoteStart).join('\n').trimEnd();
+}
+
+function removeSignature(content) {
+  const lines = content.split(/\r?\n/);
+  const signatureStart = lines.findIndex(line =>
+    /^\s*--\s*$/.test(line) ||
+    /^\s*(?:sent from my|sent with my|get outlook for|envoyé depuis mon|inviato dal mio|von meinem)\b/i.test(line) ||
+    /^\s*(?:iPhoneから送信|Androidから送信|来自我的|由我的).{0,30}$/i.test(line)
+  );
+  return signatureStart < 0 ? content : lines.slice(0, signatureStart).join('\n').trimEnd();
+}
+
+function maskEmailAddresses(content) {
+  return content.replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/giu, '[email address]');
+}
+
+function maskPhoneNumbers(content) {
+  return content.replace(/(?<![\w])(?:\+|＋)?[0-9０-９][0-9０-９().（）\-－‐ー＋\s]{5,}[0-9０-９](?![\w])/g, match => {
+    const digits = match.replace(/[^0-9０-９]/g, '')
+      .replace(/[０-９]/g, digit => String.fromCharCode(digit.charCodeAt(0) - 0xFEE0));
+    return digits.length >= 7 && digits.length <= 15 ? '[phone number]' : match;
+  });
+}
+
+function redactRecipientAddresses(content, recipients) {
+  const addresses = recipients.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/giu) || [];
+  return addresses.reduce((text, address) =>
+    text.replace(new RegExp(address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[recipient removed]'),
+  content);
+}
+
+function preparePrivacyContent(emailContent, privacySettings, customPrompt) {
+  let subject = emailContent.subject || '';
+  let body = extractPlainText(emailContent.body || '');
+  let promptInstructions = customPrompt || '';
+  const recipients = emailContent.to || '';
+
+  if (privacySettings.excludeQuotedText) body = removeQuotedText(body);
+  if (privacySettings.excludeSignature) body = removeSignature(body);
+  if (privacySettings.excludeRecipients && recipients) {
+    subject = redactRecipientAddresses(subject, recipients);
+    body = redactRecipientAddresses(body, recipients);
+    promptInstructions = redactRecipientAddresses(promptInstructions, recipients);
+  }
+  if (privacySettings.maskEmailAddresses) {
+    subject = maskEmailAddresses(subject);
+    body = maskEmailAddresses(body);
+    promptInstructions = maskEmailAddresses(promptInstructions);
+  }
+  if (privacySettings.maskPhoneNumbers) {
+    subject = maskPhoneNumbers(subject);
+    body = maskPhoneNumbers(body);
+    promptInstructions = maskPhoneNumbers(promptInstructions);
+  }
+
+  return { subject, body, promptInstructions };
+}
+
+function buildGeminiPrompt(emailContent, customPrompt, privacySettings) {
+  const processed = preparePrivacyContent(emailContent, privacySettings, customPrompt);
+  const sanitizedSubject = sanitizeContent(processed.subject || browser.i18n.getMessage('emailNoSubject'));
+  let recipientText = emailContent.to || browser.i18n.getMessage('emailNoRecipient');
+  if (privacySettings.maskEmailAddresses) recipientText = maskEmailAddresses(recipientText);
+  if (privacySettings.maskPhoneNumbers) recipientText = maskPhoneNumbers(recipientText);
+  const sanitizedTo = sanitizeContent(recipientText);
+  const sanitizedBody = sanitizeContent(processed.body || browser.i18n.getMessage('emailEmptyBody'));
   
   // Build the prompt - prepend custom prompt if provided
   let prompt = '';
   
-  if (customPrompt && customPrompt.trim()) {
-    prompt = `${customPrompt.trim()}\n\n`;
+  if (processed.promptInstructions && processed.promptInstructions.trim()) {
+    prompt = `${sanitizeContent(processed.promptInstructions.trim())}\n\n`;
   }
   
   prompt += `You are an email assistant. Review the following email before it is sent. Check for:
@@ -531,14 +674,62 @@ async function analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customP
 Email content:
 ---
 Subject: ${sanitizedSubject}
-To: ${sanitizedTo}
-Body:
+${privacySettings.excludeRecipients ? '' : `To: ${sanitizedTo}\n`}Body:
 ${sanitizedBody}
 ---
 
 Provide a concise review with specific suggestions. If the email looks good, say so. If there are issues, list them clearly.`;
+  return prompt;
+}
 
+async function analyzeEmailWithGemini(prompt, apiKey, apiEndpoint, geminiApi) {
   return geminiApi.request(apiEndpoint, apiKey, prompt);
+}
+
+function getComposeEmailContent(details) {
+  let toRecipients = '';
+  if (Array.isArray(details.to)) toRecipients = details.to.join(', ');
+  else if (typeof details.to === 'string') toRecipients = details.to;
+  return {
+    subject: details.subject || '',
+    to: toRecipients,
+    body: details.plainTextBody || details.body || ''
+  };
+}
+
+async function buildRequestIdentity(details, customPrompt, apiEndpoint, privacySettings) {
+  const prompt = buildGeminiPrompt(
+    getComposeEmailContent(details),
+    customPrompt,
+    privacySettings
+  );
+  const emailId = await generateEmailId(prompt);
+  return {
+    prompt,
+    cacheId: await generateModelCacheId(emailId, apiEndpoint)
+  };
+}
+
+function requestPreviewApproval(prompt, apiEndpoint) {
+  const preview = document.getElementById('request-preview');
+  document.getElementById('preview-model').textContent =
+    apiEndpoint.match(/\/models\/([^/:]+):generateContent$/)?.[1] || apiEndpoint;
+  document.getElementById('preview-prompt').textContent = prompt;
+  preview.style.display = 'block';
+  return new Promise(resolve => {
+    const approveButton = document.getElementById('approve-request');
+    const cancelButton = document.getElementById('cancel-request');
+    const finish = approved => {
+      preview.style.display = 'none';
+      approveButton.removeEventListener('click', approve);
+      cancelButton.removeEventListener('click', cancel);
+      resolve(approved);
+    };
+    const approve = () => finish(true);
+    const cancel = () => finish(false);
+    approveButton.addEventListener('click', approve);
+    cancelButton.addEventListener('click', cancel);
+  });
 }
 
 // Populate custom prompt edit textarea
@@ -659,37 +850,27 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     // Get compose details
     const details = await getComposeDetails(currentTab.id);
     
-    // Prepare email content - handle various recipient formats
-    let toRecipients = '';
-    if (details.to) {
-      if (Array.isArray(details.to)) {
-        toRecipients = details.to.join(', ');
-      } else if (typeof details.to === 'string') {
-        toRecipients = details.to;
-      }
-    }
-    
-    const emailContent = {
-      subject: details.subject || '',
-      to: toRecipients,
-      body: details.plainTextBody || details.body || ''
-    };
-
-    // Generate unique ID for this email based on content
-    const emailId = await generateEmailId(emailContent);
-    const cacheId = await generateModelCacheId(emailId, apiEndpoint);
+    const privacySettings = await getPrivacySettings();
+    const requestIdentity = await buildRequestIdentity(
+      details, customPrompt, apiEndpoint, privacySettings
+    );
+    const { cacheId, prompt } = requestIdentity;
+    const shouldCache = await isCacheEnabled();
+    const writeGeneration = cacheWriteGeneration;
+    if (shouldCache) await ensureCurrentCacheSchema();
     
     // Check if content has changed since last check for this tab
-    const lastCheckedHash = await getLastCheckedHash(currentTab.id, apiEndpoint);
+    const lastCheckedHash = shouldCache
+      ? await getLastCheckedHash(currentTab.id, apiEndpoint) : null;
     const contentChanged = lastCheckedHash && lastCheckedHash !== cacheId;
     
     // Check cache if not forcing refresh
-    if (!forceRefresh) {
+    if (!forceRefresh && shouldCache) {
       // First, try to get cache for current content
       let cachedData = await getCachedResponse(cacheId);
       if (cachedData) {
         // Display cached results for exact same content with saved prompt
-        await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
+        await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint, writeGeneration);
         displayResults(cachedData.response, true, false, cachedData.customPrompt);
         return;
       }
@@ -705,17 +886,30 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
       }
     }
 
-    // Call Gemini API with custom prompt
+    if (privacySettings.previewBeforeSend) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('status').style.display = 'none';
+      const approved = await requestPreviewApproval(prompt, apiEndpoint);
+      if (!approved) {
+        if (useInitialPrompt) document.getElementById('prompt-section').style.display = 'block';
+        if (forceRefresh) document.getElementById('results').style.display = 'block';
+        return;
+      }
+    }
+
+    // Send the exact request displayed in the preview
     document.getElementById('status').textContent = browser.i18n.getMessage('analyzingEmail');
+    document.getElementById('status').style.display = 'block';
+    document.getElementById('loading').style.display = 'block';
     const analysis = await analyzeEmailWithGemini(
-      emailContent, apiKey, apiEndpoint, customPrompt || '', background.GeminiApi
+      prompt, apiKey, apiEndpoint, background.GeminiApi
     );
     
-    // Save to cache with custom prompt
-    await saveCachedResponse(cacheId, analysis, customPrompt);
+    await saveCachedResponse(cacheId, analysis, writeGeneration);
     
-    // Save this as the last checked hash for this tab
-    await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
+    if (writeGeneration === cacheWriteGeneration && await isCacheEnabled()) {
+      await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
+    }
     
     // Display results
     // If this was a force refresh (re-request), show the prompt section for immediate re-editing
@@ -750,25 +944,14 @@ async function checkForCachedResults() {
     // Get compose details
     const details = await getComposeDetails(currentTab.id);
     
-    // Prepare email content
-    let toRecipients = '';
-    if (details.to) {
-      if (Array.isArray(details.to)) {
-        toRecipients = details.to.join(', ');
-      } else if (typeof details.to === 'string') {
-        toRecipients = details.to;
-      }
+    const privacySettings = await getPrivacySettings();
+    const customPrompt = document.getElementById('custom-prompt-edit-initial')?.value || '';
+    const { cacheId } = await buildRequestIdentity(details, customPrompt, apiEndpoint, privacySettings);
+    if (!privacySettings.cacheEnabled) {
+      document.getElementById('prompt-section').style.display = 'block';
+      return false;
     }
-    
-    const emailContent = {
-      subject: details.subject || '',
-      to: toRecipients,
-      body: details.plainTextBody || details.body || ''
-    };
-
-    // Generate unique ID for this email based on content
-    const emailId = await generateEmailId(emailContent);
-    const cacheId = await generateModelCacheId(emailId, apiEndpoint);
+    await ensureCurrentCacheSchema();
     
     // Check if content has changed since last check for this tab
     const lastCheckedHash = await getLastCheckedHash(currentTab.id, apiEndpoint);
@@ -826,6 +1009,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Check for cached results on page load
   await checkForCachedResults();
+  document.getElementById('approve-request').textContent = browser.i18n.getMessage('previewApproveButton');
+  document.getElementById('cancel-request').textContent = browser.i18n.getMessage('previewCancelButton');
   
   // Analyze button - for initial prompt section
   document.getElementById('analyze').addEventListener('click', async () => {

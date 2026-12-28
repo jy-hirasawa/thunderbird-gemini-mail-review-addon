@@ -60,6 +60,16 @@
         <button id="edit-email" class="button button-primary" data-i18n="editEmailButton">Edit Email</button>
       </div>
     </div>
+    <div id="request-preview" class="request-preview" style="display: none;">
+      <h3 data-i18n="previewHeading">Review API request</h3>
+      <p><strong data-i18n="previewModelLabel">Model:</strong> <span id="preview-model"></span></p>
+      <label for="preview-prompt" data-i18n="previewPromptLabel">Exact prompt sent to Gemini:</label>
+      <pre id="preview-prompt"></pre>
+      <div class="button-group">
+        <button id="approve-request" class="button button-primary"></button>
+        <button id="cancel-request" class="button"></button>
+      </div>
+    </div>
     <div id="error" class="error" style="display: none;"></div>
     <div class="settings-link">
       <a href="#" id="open-settings" data-i18n="configureApiKeyLink">Configure API Key</a>

@@ -32,22 +32,17 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - Legacy unencrypted templates are automatically migrated on next save
 
 4. **Email Cache** (`geminiCache`)
-   - Cached analysis results including:
-     - Email subject (sanitized)
-     - Email recipients (sanitized)
-     - Email body content (sanitized, max 10,000 characters)
-     - AI analysis response
-     - Timestamp
-     - Custom prompt used
-   - **Each cache entry is encrypted using AES-GCM with the email ID as the key** (NEW in v1.1)
-   - Email ID is a SHA-256 hash of the email content (subject + recipients + body)
-   - Encryption ensures cached data is tied to specific email content
+   - Stores only the Gemini response and timestamp; the response may contain personal or confidential information
+   - Does not store the original email body or custom prompt directly
+   - Each entry is encrypted using AES-GCM. The key is derived from a SHA-256 hash of the exact request prompt and endpoint; that hash is also the cache key, so this is not protection against someone who can read the profile
    - Limited to 50 most recent entries
    - Automatically expires based on cache retention setting (default: 7 days)
-   - Can be manually cleared via Settings
+   - Caching is enabled by default; disabling it deletes existing entries and tab hashes, and in-flight requests cannot recreate them
+   - A one-time schema migration clears legacy entries and tab hashes because the old keys used a different request format (`privacyCacheSchemaVersion`)
+   - Can also be cleared manually via Settings
 
 5. **Last Checked Hashes** (`lastCheckedHashes`)
-   - SHA-256 hashes of recently checked emails for change detection
+   - SHA-256 hashes of the processed request prompt and endpoint for change detection
    - Limited to 20 most recent entries
    - Only stores hash values, not actual content
    - Not encrypted (already hashed)
@@ -75,11 +70,11 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - Salt: Random 16-byte salt, unique per profile
    - Base material: Fixed add-on ID from the manifest (not secret)
 
-2. **Email-Specific Key** (for cache):
+2. **Request-Specific Key** (for cache):
    - Derived using PBKDF2 with SHA-256
    - Iterations: 10,000 (lower for performance, still secure)
    - Salt: Fixed string for consistency
-   - Base material: Email ID (SHA-256 hash of email content)
+   - Base material: Request ID (SHA-256 hash of the prompt and endpoint)
 
 ### Backward Compatibility
 
@@ -93,18 +88,17 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
 
 1. **Enhanced Data Protection**
    - API keys and custom prompts are no longer stored in plain text
-   - Cached email content is encrypted with email-specific keys
-   - Does not protect against access to the profile directory
+   - Cached responses are encrypted, but the key is derived from the cache ID stored alongside them
+   - This does not protect cached data from someone who can read the profile directory
 
 2. **Profile-Specific Encryption**
    - The salt is stored in the profile and can be copied with the encrypted data
    - The runtime ID is fixed, so the data can be decrypted with that salt in another profile
    - This is not a secret-key isolation mechanism
 
-3. **Email-Specific Cache Encryption**
-   - Each cached email is encrypted with a key derived from its content
-   - Even if someone accesses the cache, they need the email content to decrypt
-   - Provides additional layer of security for cached data
+3. **Request-Specific Cache Encryption**
+   - Each cached response is encrypted with a key derived from the request hash
+   - The hash is stored as the cache key, so an attacker with profile access can derive the same key
 
 ### Input Validation and Sanitization
 
@@ -114,7 +108,10 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - Must be `generativelanguage.googleapis.com`, port 443, with a `/v1/models/{model}:generateContent` path
 
 2. **Content Sanitization**
-   - Email content is sanitized before being sent to the API
+   - Email content is converted to text and privacy filters are applied before being sent to the API
+   - By default, the To field, recognized quoted text, and recognized signature sections are excluded
+   - Optional email/phone masking is disabled by default
+   - Detection is heuristic and cannot guarantee removal of all personal or confidential information
    - Removes common prompt injection patterns
    - Limits content length to 10,000 characters
    - Removes markdown code blocks and instruction tags
@@ -132,9 +129,8 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
 ### Cache Security
 
 1. **Encryption** (NEW in v1.1)
-   - Each cache entry is encrypted with AES-GCM using the email ID as key
-   - Email ID is derived from email content (SHA-256 hash)
-   - Provides content-specific encryption for cached data
+   - Each response and timestamp is encrypted with AES-GCM using a key derived from the request hash
+   - The hash is stored with the entry; encryption does not defend against profile access
 
 2. **Automatic Expiration**
    - Cached data automatically expires after the configured retention period
@@ -149,11 +145,19 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - Cache limited to 50 most recent entries
    - Oldest entries automatically removed when limit is reached
 
+5. **Cache Control**
+   - Cache is enabled by default and can be disabled in Settings
+   - Disabling it removes existing cache entries and tab hashes; ongoing requests cannot save after the change
+   - Re-enabling it starts with an empty cache
+
 ## Privacy Considerations
 
 ### Data Transmission
 
-- Email content is transmitted to Google's Gemini API for analysis
+- The actual prompt, containing review instructions, custom prompt (if any), subject, and processed body, is transmitted to Google's Gemini API
+- The To field is omitted by default; preview is enabled by default and shows the exact prompt and model before approval
+- The API key is sent only in the request header and is not included in the preview or cached data
+- Plain-text and HTML bodies are handled; quote/signature detection and masking are heuristic
 - Data is sent over HTTPS
 - Subject to [Google's Privacy Policy](https://policies.google.com/privacy)
 
@@ -162,8 +166,8 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
 - All data is stored locally in Thunderbird's profile directory
 - No data is transmitted to third parties except Google's Gemini API
 - **API key and custom prompts are now encrypted** (NEW in v1.1)
-- **Cached email data is now encrypted** (NEW in v1.1)
-- Encryption keys are derived from profile-specific and email-specific identifiers
+- **Cached review responses and timestamps are encrypted**; cached responses can still contain personal information
+- Settings keys are derived from profile-specific identifiers; cache keys use the request hash
 
 ### Recommendations for Sensitive Emails
 
@@ -177,15 +181,19 @@ For emails containing sensitive or confidential information:
    - Set cache retention to 1 day for sensitive work
    - Configure in Settings → Cache Retention Days
 
-3. **Disable Caching** (Manual Approach)
-   - Clear cache before and after each use
-   - Note: This will require API calls for every email check
+3. **Disable Caching**
+   - Turn off **Save review results in cache** in Settings; existing results and tab hashes are deleted
+   - Re-enabling caching starts with an empty cache
 
-4. **Review Privacy Policy**
+4. **Review Before Sending**
+   - Keep the API request preview enabled and inspect its contents before approving
+   - Do not assume automatic filters have removed every personal or confidential detail
+
+5. **Review Privacy Policy**
    - Understand that email content is sent to Google's AI service
    - Review Google's data handling practices
 
-5. **Consider Not Using the Add-on**
+6. **Consider Not Using the Add-on**
    - For highly confidential emails, consider not using AI review
    - Rely on manual review instead
 
@@ -203,8 +211,8 @@ If you discover a security vulnerability in this add-on, please report it by:
 
 - **Encryption is now implemented** (NEW in v1.1)
   - API keys and custom prompts are encrypted with AES-GCM
-  - Cached email data is encrypted with email-specific keys
-  - Encryption keys are derived from profile and email identifiers
+  - Cached responses are encrypted, but the request hash used to derive the key is stored with each cache entry
+  - Encryption does not protect data from someone who can read the Thunderbird profile
 - However, encryption keys are derived from runtime identifiers
   - Someone with access to your Thunderbird profile can still potentially access data
   - The encryption provides additional protection but is not end-to-end encryption

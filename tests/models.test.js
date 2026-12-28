@@ -119,6 +119,13 @@ test('options synchronize model and endpoint and use it in the connection test',
   assert.equal(element('status').textContent, 'errorSettingsNotLoaded');
   await context.loadSettings();
   assert.equal(element('gemini-model').value, 'gemini-3.5-flash-lite');
+  assert.equal(element('exclude-recipients').checked, true);
+  assert.equal(element('exclude-quoted-text').checked, true);
+  assert.equal(element('exclude-signature').checked, true);
+  assert.equal(element('mask-email-addresses').checked, false);
+  assert.equal(element('mask-phone-numbers').checked, false);
+  assert.equal(element('preview-before-send').checked, true);
+  assert.equal(element('cache-enabled').checked, true);
   const modelIds = element('gemini-model').children.map(option => option.value);
   assert.deepEqual(modelIds, ['gemini-3.5-flash-lite', 'gemini-3.8-flash', '']);
   element('gemini-model').value = 'gemini-3.8-flash';
@@ -129,6 +136,17 @@ test('options synchronize model and endpoint and use it in the connection test',
   assert.equal(connectionPrompt, 'Reply with OK.');
   await context.saveSettings();
   assert.equal(data.geminiApiEndpoint, flash38Endpoint);
+  assert.equal(data.excludeRecipients, true);
+  assert.equal(data.maskEmailAddresses, false);
+  data.geminiCache = { old: 'cached' };
+  data.lastCheckedHashes = { '1': { hash: 'old' } };
+  element('cache-enabled').checked = false;
+  await context.saveSettings();
+  assert.equal(data.cacheEnabled, false);
+  assert.equal(data.geminiCache, undefined);
+  assert.equal(data.lastCheckedHashes, undefined);
+  element('cache-enabled').checked = true;
+  await context.saveSettings();
   element('api-endpoint').value = 'https://generativelanguage.googleapis.com/custom';
   element('api-endpoint').listeners.input();
   assert.equal(element('gemini-model').value, '');
@@ -159,6 +177,7 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   const data = {
     geminiApiKey: 'x'.repeat(39),
     geminiApiEndpoint: selectedEndpoint,
+    previewBeforeSend: false,
     geminiCache: {},
     lastCheckedHashes: {
       '42': { hash: 'old-cache-id', apiEndpoint: defaultEndpoint, version: 1 }
@@ -239,7 +258,10 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
     errors.push(message);
     displayError(message);
   };
-  const emailId = await context.generateEmailId({ subject: 'subject', to: 'to', body: 'body' });
+  const prompt = context.buildGeminiPrompt(
+    { subject: 'subject', to: 'to', body: 'body' }, '', await context.getPrivacySettings()
+  );
+  const emailId = await context.generateEmailId(prompt);
   const oldCacheId = await context.generateModelCacheId(emailId, oldEndpoint);
   const defaultCacheId = await context.generateModelCacheId(emailId, defaultEndpoint);
   data.geminiCache[oldCacheId] = JSON.stringify({
@@ -254,7 +276,10 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   await context.analyzeEmail();
   assert.equal(requestedEndpoint, selectedEndpoint);
   assert.equal(displayed.at(-1)[0], 'review');
-  const newCacheId = await context.generateModelCacheId(emailId, selectedEndpoint);
+  const newCacheId = (await context.buildRequestIdentity(
+    { subject: 'subject', to: 'to', plainTextBody: 'body' }, '', selectedEndpoint,
+    await context.getPrivacySettings()
+  )).cacheId;
   assert.notEqual(newCacheId, defaultCacheId);
   assert.notEqual(newCacheId, oldCacheId);
   assert.ok(data.geminiCache[newCacheId]);
