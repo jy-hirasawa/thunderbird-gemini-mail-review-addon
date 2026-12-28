@@ -131,6 +131,71 @@ const privacyDefaults = {
   cacheEnabled: true
 };
 
+test('encrypted API key failures never fall back to a legacy key', async () => {
+  const endpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent';
+  for (const encrypted of ['', null, 'invalid ciphertext']) {
+    const calls = [];
+    const decrypted = [];
+    const background = {
+      modelMigration: Promise.resolve(true),
+      GeminiApi: {
+        validateEndpoint: value => ({ valid: true, url: value }),
+        async request(...args) { calls.push(args); return 'review'; }
+      }
+    };
+    const popup = loadPopup({
+      data: {
+        geminiApiKey: 'LEGACY_TEST_KEY',
+        geminiApiKeyEncrypted: encrypted,
+        geminiApiEndpoint: endpoint,
+        previewBeforeSend: false,
+        cacheEnabled: false
+      },
+      runtime: { async getBackgroundPage() { return background; } },
+      cryptoUtils: {
+        async decryptSettings(value) {
+          decrypted.push(value);
+          throw new Error('test decryption failure');
+        }
+      }
+    });
+    popup.context.getCurrentComposeTab = async () => ({ id: 1 });
+    popup.context.getComposeDetails = async () => ({ subject: 'Subject', to: [], plainTextBody: 'Test' });
+    await popup.context.analyzeEmail(false, true);
+    assert.deepEqual(decrypted, [encrypted]);
+    assert.equal(calls.length, 0);
+    assert.equal(popup.elements.get('error').textContent, 'errorEncryptedSettings');
+  }
+});
+
+test('a legacy-only API key continues to work for email review', async () => {
+  const endpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent';
+  const calls = [];
+  const background = {
+    modelMigration: Promise.resolve(true),
+    GeminiApi: {
+      validateEndpoint: value => ({ valid: true, url: value }),
+      async request(...args) { calls.push(args); return 'review'; }
+    }
+  };
+  const popup = loadPopup({
+    data: {
+      geminiApiKey: 'LEGACY_TEST_KEY',
+      geminiApiEndpoint: endpoint,
+      previewBeforeSend: false,
+      cacheEnabled: false
+    },
+    runtime: { async getBackgroundPage() { return background; } },
+    cryptoUtils: { async decryptSettings() { throw new Error('unexpected decryption'); } }
+  });
+  popup.context.getCurrentComposeTab = async () => ({ id: 1 });
+  popup.context.getComposeDetails = async () => ({ subject: 'Subject', to: [], plainTextBody: 'Test' });
+  await popup.context.analyzeEmail(false, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1], 'LEGACY_TEST_KEY');
+  assert.equal(popup.elements.get('analysis-content').textContent, 'review');
+});
+
 test('missing privacy settings use safe defaults without replacing saved choices', async () => {
   const { context } = loadPopup({ data: { maskEmailAddresses: true } });
   assert.deepEqual({ ...await context.getPrivacySettings() }, {

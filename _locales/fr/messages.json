@@ -42,6 +42,7 @@
   "modelLabel": { "message": "Modèle :", "description": "Label for model selection" },
   "modelCustom": { "message": "Point de terminaison personnalisé", "description": "Custom endpoint selection" },
   "errorSettingsNotLoaded": { "message": "Les paramètres sont en cours de chargement ou n’ont pas pu être chargés. Rechargez la page des paramètres, puis réessayez.", "description": "Settings actions before settings load" },
+  "errorEncryptedSettings": { "message": "Impossible de lire les paramètres chiffrés. Ils n’ont pas été remplacés. Restaurez votre profil Thunderbird à partir d’une sauvegarde et réessayez.", "description": "Encrypted settings could not be decrypted" },
   "errorModelMigration": { "message": "La migration des paramètres a échoué. Redémarrez Thunderbird avant d’enregistrer les paramètres.", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "Point de terminaison de l'API :",

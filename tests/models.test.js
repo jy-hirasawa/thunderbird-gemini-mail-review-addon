@@ -104,7 +104,10 @@ test('options synchronize model and endpoint and use it in the connection test',
   browser.i18n = { getMessage: id => id };
   const context = vm.createContext({
     browser, document, URL, console, setTimeout() {},
-    window: { CryptoUtils: { encryptSettings: async value => value } },
+    window: { CryptoUtils: {
+      encryptSettings: async value => value,
+      decryptSettings: async value => value
+    } },
     fetch: async url => {
       fetched = url;
       return {
