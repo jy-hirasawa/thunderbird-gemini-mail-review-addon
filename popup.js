@@ -193,10 +193,12 @@ browser.storage.onChanged.addListener((changes, areaName) => {
       cachedTTL = null;
       console.log('Cache retention days changed, invalidating cached TTL');
     }
-    if (changes.customPromptTemplates) {
+    if (changes.customPromptTemplates || changes.customPromptTemplatesEncrypted) {
       // Reload templates when they change
       customPromptTemplates = null;
-      loadCustomPromptTemplates();
+      loadCustomPromptTemplates().catch(() => {
+        displayError(browser.i18n.getMessage('errorEncryptedSettings'));
+      });
     }
   }
 });
@@ -212,13 +214,12 @@ async function loadCustomPromptTemplates() {
     
     // Try to load encrypted templates first
     let loadedTemplates = null;
-    if (customPromptTemplatesEncrypted) {
+    if (customPromptTemplatesEncrypted !== undefined) {
       try {
         loadedTemplates = await window.CryptoUtils.decryptSettings(customPromptTemplatesEncrypted);
       } catch (error) {
         console.error('Error decrypting custom prompt templates');
-        // Fall back to unencrypted if decryption fails
-        loadedTemplates = templates;
+        throw error;
       }
     } else {
       loadedTemplates = templates;
@@ -245,12 +246,7 @@ async function loadCustomPromptTemplates() {
     return customPromptTemplates;
   } catch (error) {
     console.error('Error loading custom prompt templates');
-    customPromptTemplates = {
-      template1: { name: '', content: '' },
-      template2: { name: '', content: '' },
-      template3: { name: '', content: '' }
-    };
-    return customPromptTemplates;
+    throw error;
   }
 }
 
@@ -1240,7 +1236,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   localizeUI();
   
   // Load and initialize custom prompt templates
-  await loadCustomPromptTemplates();
+  try {
+    await loadCustomPromptTemplates();
+  } catch (error) {
+    displayError(browser.i18n.getMessage('errorEncryptedSettings'));
+    document.getElementById('open-settings').addEventListener('click', (e) => {
+      e.preventDefault();
+      browser.runtime.openOptionsPage();
+      window.close();
+    });
+    return;
+  }
   // Only update initial template selector - results section no longer has template selector
   // as it directly shows the saved custom prompt for the email
   await updateTemplateSelectorOptions('template-selector-initial');

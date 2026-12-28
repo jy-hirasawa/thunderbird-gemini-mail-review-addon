@@ -145,16 +145,14 @@ async function loadSettings() {
     
     // Try to load encrypted API key first
     let apiKey = null;
-    if (geminiApiKeyEncrypted) {
+    if (geminiApiKeyEncrypted !== undefined) {
       try {
         apiKey = await window.CryptoUtils.decryptSettings(geminiApiKeyEncrypted);
         apiKeyInput.value = apiKey;
       } catch (error) {
-        // Fall back to unencrypted if decryption fails
-        if (geminiApiKey) {
-          apiKey = geminiApiKey;
-          apiKeyInput.value = apiKey;
-        }
+        settingsLoadError = 'errorEncryptedSettings';
+        showStatus(browser.i18n.getMessage(settingsLoadError), 'error');
+        return;
       }
     } else if (geminiApiKey) {
       // Legacy unencrypted API key
@@ -169,13 +167,14 @@ async function loadSettings() {
     
     // Try to load encrypted custom prompt templates first
     let templates = null;
-    if (customPromptTemplatesEncrypted) {
+    if (customPromptTemplatesEncrypted !== undefined) {
       try {
         templates = await window.CryptoUtils.decryptSettings(customPromptTemplatesEncrypted);
       } catch (error) {
         console.error('Error decrypting custom prompt templates');
-        // Fall back to unencrypted if decryption fails
-        templates = customPromptTemplates;
+        settingsLoadError = 'errorEncryptedSettings';
+        showStatus(browser.i18n.getMessage(settingsLoadError), 'error');
+        return;
       }
     } else {
       templates = customPromptTemplates;
@@ -273,28 +272,41 @@ async function saveSettings() {
   }
   
   try {
-    // Encrypt sensitive data
-    const encryptedApiKey = await window.CryptoUtils.encryptSettings(apiKey);
-    const encryptedCustomPromptTemplates = await window.CryptoUtils.encryptSettings(customPromptTemplates);
     const background = await browser.runtime.getBackgroundPage();
-    background?.invalidateCacheWrites?.();
-    
-    await background.withCacheMutation(async () => {
-      await browser.storage.local.set({
-        geminiApiKeyEncrypted: encryptedApiKey,
-        geminiApiEndpoint: apiEndpoint,
-        customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
-        cacheRetentionDays: cacheRetentionDays,
-        ...updatedPrivacySettings
-      });
-      if (!updatedPrivacySettings.cacheEnabled) {
-        await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+    await background.withSettingsMutation(async () => {
+      const current = await browser.storage.local.get([
+        'geminiApiKeyEncrypted', 'customPromptTemplatesEncrypted'
+      ]);
+      for (const field of ['geminiApiKeyEncrypted', 'customPromptTemplatesEncrypted']) {
+        if (current[field] !== undefined) {
+          await window.CryptoUtils.decryptSettings(current[field]);
+        }
       }
+      const encryptedApiKey = await window.CryptoUtils.encryptSettings(apiKey);
+      const encryptedCustomPromptTemplates = await window.CryptoUtils.encryptSettings(customPromptTemplates);
+      background.invalidateCacheWrites();
+      await background.withCacheMutation(async () => {
+        await browser.storage.local.set({
+          geminiApiKeyEncrypted: encryptedApiKey,
+          geminiApiEndpoint: apiEndpoint,
+          customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
+          cacheRetentionDays: cacheRetentionDays,
+          ...updatedPrivacySettings
+        });
+        background.invalidateCacheWrites();
+        if (!updatedPrivacySettings.cacheEnabled) {
+          await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+        }
+      });
+      const saved = await browser.storage.local.get([
+        'geminiApiKeyEncrypted', 'customPromptTemplatesEncrypted'
+      ]);
+      if (saved.geminiApiKeyEncrypted !== encryptedApiKey ||
+          saved.customPromptTemplatesEncrypted !== encryptedCustomPromptTemplates) {
+        throw new Error('Encrypted settings were not saved');
+      }
+      await browser.storage.local.remove(['geminiApiKey', 'customPrompt', 'customPromptTemplates']);
     });
-    
-    // Remove legacy unencrypted fields after successful save
-    // This migration is safe because encrypted versions were just saved successfully
-    await browser.storage.local.remove(['geminiApiKey', 'customPrompt', 'customPromptTemplates']);
     
     showStatus(browser.i18n.getMessage('successSaved'), 'success');
   } catch (error) {

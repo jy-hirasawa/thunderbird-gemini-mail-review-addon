@@ -42,6 +42,7 @@
   "modelLabel": { "message": "Modell:", "description": "Label for model selection" },
   "modelCustom": { "message": "Benutzerdefinierter Endpunkt", "description": "Custom endpoint selection" },
   "errorSettingsNotLoaded": { "message": "Die Einstellungen werden noch geladen oder konnten nicht geladen werden. Laden Sie die Einstellungsseite neu und versuchen Sie es erneut.", "description": "Settings actions before settings load" },
+  "errorEncryptedSettings": { "message": "Verschlüsselte Einstellungen konnten nicht gelesen werden. Sie wurden nicht ersetzt. Stellen Sie Ihr Thunderbird-Profil aus einer Sicherung wieder her und versuchen Sie es erneut.", "description": "Encrypted settings could not be decrypted" },
   "errorModelMigration": { "message": "Die Migration der Einstellungen ist fehlgeschlagen. Starten Sie Thunderbird erneut, bevor Sie die Einstellungen speichern.", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API-Endpunkt:",

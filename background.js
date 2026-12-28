@@ -19,6 +19,41 @@ var withCacheMutation = operation => {
 var getCacheWriteGeneration = () => cacheWriteGeneration;
 var invalidateCacheWrites = () => ++cacheWriteGeneration;
 
+var settingsMutationQueue = Promise.resolve();
+var withSettingsMutation = operation => {
+  const result = settingsMutationQueue.then(operation);
+  settingsMutationQueue = result.catch(() => {});
+  return result;
+};
+
+var profileSaltQueue = Promise.resolve();
+var getProfileEncryptionSalt = (allowCreate = true) => {
+  const operation = profileSaltQueue.then(async () => {
+    const stored = await browser.storage.local.get([
+      'profileEncryptionSalt', 'geminiApiKeyEncrypted', 'customPromptTemplatesEncrypted'
+    ]);
+    if (stored.profileEncryptionSalt !== undefined) {
+      try {
+        const salt = stored.profileEncryptionSalt;
+        if (typeof salt !== 'string' || !/^[A-Za-z0-9+/]{22}==$/.test(salt) ||
+            atob(salt).length !== 16 || btoa(atob(salt)) !== salt) throw new Error();
+        return salt;
+      } catch (error) {
+        throw new Error('Invalid settings encryption salt');
+      }
+    }
+    if (!allowCreate || stored.geminiApiKeyEncrypted !== undefined ||
+        stored.customPromptTemplatesEncrypted !== undefined) {
+      throw new Error('Missing settings encryption salt');
+    }
+    const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+    await browser.storage.local.set({ profileEncryptionSalt: salt });
+    return salt;
+  });
+  profileSaltQueue = operation.catch(() => {});
+  return operation;
+};
+
 browser.storage.onChanged?.addListener?.((changes, areaName) => {
   if (areaName === 'local' &&
       (['cacheEnabled', 'cacheRetentionDays', 'geminiApiEndpoint',

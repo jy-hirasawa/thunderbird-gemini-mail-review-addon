@@ -6,22 +6,14 @@
  * This key is used to encrypt settings data
  * @returns {Promise<CryptoKey>} The encryption key
  */
-async function generateProfileKey() {
+async function generateProfileKey(allowCreate = true) {
   try {
-    // Try to get existing profile key from storage
-    const { profileEncryptionSalt } = await browser.storage.local.get('profileEncryptionSalt');
-    
-    let salt;
-    if (profileEncryptionSalt) {
-      // Convert stored base64 salt back to Uint8Array
-      salt = Uint8Array.from(atob(profileEncryptionSalt), c => c.charCodeAt(0));
-    } else {
-      // Generate new random salt for this profile
-      salt = crypto.getRandomValues(new Uint8Array(16));
-      // Store salt as base64 string
-      const saltBase64 = btoa(String.fromCharCode(...salt));
-      await browser.storage.local.set({ profileEncryptionSalt: saltBase64 });
+    const background = await browser.runtime.getBackgroundPage();
+    if (typeof background?.getProfileEncryptionSalt !== 'function') {
+      throw new Error('Settings encryption coordinator is unavailable');
     }
+    const saltBase64 = await background.getProfileEncryptionSalt(allowCreate);
+    const salt = Uint8Array.from(atob(saltBase64), c => c.charCodeAt(0));
     
     // The runtime ID is fixed by the manifest and is not secret.
     const runtimeId = browser.runtime.id;
@@ -199,7 +191,7 @@ async function encryptSettings(data) {
  * @returns {Promise<any>} The decrypted settings data
  */
 async function decryptSettings(encryptedData) {
-  const key = await generateProfileKey();
+  const key = await generateProfileKey(false);
   return await decryptData(encryptedData, key);
 }
 
