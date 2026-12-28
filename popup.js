@@ -990,11 +990,11 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     
     // Try to decrypt API key
     let apiKey = null;
-    if (geminiApiKeyEncrypted) {
+    if (geminiApiKeyEncrypted !== undefined) {
       try {
         apiKey = await window.CryptoUtils.decryptSettings(geminiApiKeyEncrypted);
       } catch (error) {
-        displayError(browser.i18n.getMessage('errorDecryptApiKey'));
+        displayError(browser.i18n.getMessage('errorEncryptedSettings'));
         return;
       }
     } else if (geminiApiKey) {
