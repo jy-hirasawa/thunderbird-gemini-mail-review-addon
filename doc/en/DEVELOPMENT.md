@@ -191,6 +191,9 @@ The add-on supports up to 3 custom prompt templates that users can configure:
 # Validate JavaScript syntax
 node --check *.js
 
+# Run release version tests
+npm test
+
 # Validate JSON
 python3 -m json.tool manifest.json
 
@@ -214,6 +217,22 @@ npm run start
 - Update version in `manifest.json` and `package.json` together
 - Update README if features change
 - Run security scans before releases
+
+### GitHub Actions and Releases
+
+The `Build and Release` workflow validates release-version logic, packages the add-on from an explicit file allowlist, and uploads the XPI with its `SHA256SUMS` file. Pull requests and manual runs only build an artifact. A push to `main` or `master` also creates a GitHub Release.
+
+External Actions are pinned to full commit SHAs from their official repositories, with the corresponding release version in a comment. Dependabot checks GitHub Actions weekly and may propose version updates; review those updates before merging. Workflow permissions default to `contents: read`; only the release job receives `contents: write`, and its token is not exposed to pull-request code.
+
+Release versions use UTC `YYYY.M.D.N` numeric components, where `N` is `run_number × 1000 + run_attempt`. This retains the date-based naming while making same-day runs and reruns distinct and increasing. The version is limited to four numeric components accepted by Mozilla add-ons. The Git tag is `v` plus the manifest version, and the XPI filename uses the same version. The release job refuses an existing tag or any version that is not newer than existing numeric version tags.
+
+The workflow generates the checksum after creating the final XPI and publishes both files. After downloading both assets, verify the XPI from that directory with:
+
+```bash
+sha256sum --check SHA256SUMS
+```
+
+For local builds, `npm run package` uses `web-ext`; CI release builds use the workflow's allowlisted file set so development files are not included.
 
 ### API Changes
 If Google changes the Gemini API:

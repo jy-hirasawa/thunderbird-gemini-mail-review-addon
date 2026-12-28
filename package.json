@@ -21,6 +21,7 @@
   "license": "MIT",
   "scripts": {
     "lint": "echo 'No linting configured'",
+    "test": "node --test",
     "package": "web-ext build --overwrite-dest",
     "start": "web-ext run"
   },
