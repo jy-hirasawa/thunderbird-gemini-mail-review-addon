@@ -185,6 +185,26 @@ async function generateEmailId(emailContent) {
   return hashHex;
 }
 
+async function generateModelCacheId(emailId, apiEndpoint) {
+  const data = new TextEncoder().encode(`${apiEndpoint}\n${emailId}`);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function getActiveApiEndpoint() {
+  const background = await browser.runtime.getBackgroundPage();
+  if (!await background.modelMigration) {
+    displayError(browser.i18n.getMessage('errorModelMigration'));
+    return null;
+  }
+  const { geminiApiEndpoint } = await browser.storage.local.get('geminiApiEndpoint');
+  return {
+    background,
+    apiEndpoint: typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
+      ? geminiApiEndpoint : background.GeminiModels.endpoint(background.GeminiModels.defaultId)
+  };
+}
+
 // Remove expired entries from cache (older than cacheTTL)
 async function cleanupExpiredCache(cache, cacheTTL) {
   const now = Date.now();
@@ -286,7 +306,7 @@ async function getCachedResponse(emailId) {
 }
 
 // Get the last checked content hash for a tab
-async function getLastCheckedHash(tabId) {
+async function getLastCheckedHash(tabId, apiEndpoint) {
   try {
     const result = await browser.storage.local.get('lastCheckedHashes');
     const hashes = result.lastCheckedHashes || {};
@@ -296,9 +316,7 @@ async function getLastCheckedHash(tabId) {
     if (!entry) {
       return null;
     }
-    if (typeof entry === 'string') {
-      return entry;  // Legacy format
-    }
+    if (typeof entry !== 'object' || entry.version !== 1 || entry.apiEndpoint !== apiEndpoint) return null;
     return entry.hash || null;
   } catch (error) {
     console.error('Error getting last checked hash:', error);
@@ -307,14 +325,16 @@ async function getLastCheckedHash(tabId) {
 }
 
 // Save the last checked content hash for a tab
-async function saveLastCheckedHash(tabId, emailId) {
+async function saveLastCheckedHash(tabId, cacheId, apiEndpoint) {
   try {
     const result = await browser.storage.local.get('lastCheckedHashes');
     const hashes = result.lastCheckedHashes || {};
     
     // Store with timestamp for proper cleanup
     hashes[tabId] = {
-      hash: emailId,
+      hash: cacheId,
+      apiEndpoint,
+      version: 1,
       timestamp: Date.now()
     };
     
@@ -641,9 +661,10 @@ function validateApiEndpoint(endpoint) {
 async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
   try {
     // Get API key and endpoint from storage
-    const background = await browser.runtime.getBackgroundPage();
-    await background.modelMigration;
-    const { geminiApiKey, geminiApiKeyEncrypted, geminiApiEndpoint } = await browser.storage.local.get(['geminiApiKey', 'geminiApiKeyEncrypted', 'geminiApiEndpoint']);
+    const modelContext = await getActiveApiEndpoint();
+    if (!modelContext) return;
+    const { apiEndpoint } = modelContext;
+    const { geminiApiKey, geminiApiKeyEncrypted } = await browser.storage.local.get(['geminiApiKey', 'geminiApiKeyEncrypted']);
     
     // Try to decrypt API key
     let apiKey = null;
@@ -673,10 +694,6 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
       customPromptEdit = document.getElementById('custom-prompt-edit');
     }
     const customPrompt = customPromptEdit ? customPromptEdit.value.trim() : '';
-    
-    // Use default endpoint if not configured
-    const apiEndpoint = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
-      ? geminiApiEndpoint : background.GeminiModels.endpoint(background.GeminiModels.defaultId);
     
     // Validate API endpoint for security
     const endpointValidation = validateApiEndpoint(apiEndpoint);
@@ -714,18 +731,19 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
 
     // Generate unique ID for this email based on content
     const emailId = await generateEmailId(emailContent);
+    const cacheId = await generateModelCacheId(emailId, apiEndpoint);
     
     // Check if content has changed since last check for this tab
-    const lastCheckedHash = await getLastCheckedHash(currentTab.id);
-    const contentChanged = lastCheckedHash && lastCheckedHash !== emailId;
+    const lastCheckedHash = await getLastCheckedHash(currentTab.id, apiEndpoint);
+    const contentChanged = lastCheckedHash && lastCheckedHash !== cacheId;
     
     // Check cache if not forcing refresh
     if (!forceRefresh) {
       // First, try to get cache for current content
-      let cachedData = await getCachedResponse(emailId);
+      let cachedData = await getCachedResponse(cacheId);
       if (cachedData) {
         // Display cached results for exact same content with saved prompt
-        await saveLastCheckedHash(currentTab.id, emailId);
+        await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
         displayResults(cachedData.response, true, false, cachedData.customPrompt);
         return;
       }
@@ -746,10 +764,10 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     const analysis = await analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt || '');
     
     // Save to cache with custom prompt
-    await saveCachedResponse(emailId, analysis, customPrompt);
+    await saveCachedResponse(cacheId, analysis, customPrompt);
     
     // Save this as the last checked hash for this tab
-    await saveLastCheckedHash(currentTab.id, emailId);
+    await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
     
     // Display results
     // If this was a force refresh (re-request), show the prompt section for immediate re-editing
@@ -764,6 +782,9 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
 // Check for cached results on page load
 async function checkForCachedResults() {
   try {
+    const modelContext = await getActiveApiEndpoint();
+    if (!modelContext) return false;
+    const { apiEndpoint } = modelContext;
     // Get current compose tab
     currentTab = await getCurrentComposeTab();
     
@@ -794,16 +815,17 @@ async function checkForCachedResults() {
 
     // Generate unique ID for this email based on content
     const emailId = await generateEmailId(emailContent);
+    const cacheId = await generateModelCacheId(emailId, apiEndpoint);
     
     // Check if content has changed since last check for this tab
-    const lastCheckedHash = await getLastCheckedHash(currentTab.id);
-    const contentChanged = lastCheckedHash && lastCheckedHash !== emailId;
+    const lastCheckedHash = await getLastCheckedHash(currentTab.id, apiEndpoint);
+    const contentChanged = lastCheckedHash && lastCheckedHash !== cacheId;
     
     // Try to get cache for current content
-    let cachedData = await getCachedResponse(emailId);
+    let cachedData = await getCachedResponse(cacheId);
     if (cachedData) {
       // Display cached results for exact same content with saved prompt
-      await saveLastCheckedHash(currentTab.id, emailId);
+      await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
       displayResults(cachedData.response, true, false, cachedData.customPrompt);
       return true;
     }

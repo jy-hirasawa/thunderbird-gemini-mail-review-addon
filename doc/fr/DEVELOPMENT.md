@@ -73,9 +73,10 @@ Le module complémentaire prend en charge les points de terminaison API configur
 https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent
 ```
 
-Pour utiliser un autre modèle, choisissez un identifiant disponible dans le [catalogue des modèles de l'API Gemini](https://ai.google.dev/gemini-api/docs/models) de Google et remplacez le nom du modèle dans le point de terminaison.
+Choisissez un modèle dans les paramètres ou saisissez un point de terminaison personnalisé avec un identifiant disponible dans le [catalogue des modèles de l'API Gemini](https://ai.google.dev/gemini-api/docs/models) de Google. Les choix intégrés sont `gemini-3.5-flash-lite` (par défaut) et `gemini-3.8-flash`; le modèle et le point de terminaison restent synchronisés. `gemini-2.5-flash` n'est reconnu que pour la migration.
 
 Les utilisateurs peuvent configurer le point de terminaison dans la page d'options. Si aucun point de terminaison personnalisé n'est défini, le point par défaut (gemini-3.5-flash-lite) est utilisé automatiquement.
+Au démarrage, seul l'ancien point de terminaison par défaut exact (`gemini-2.5-flash`) est migré une fois; les points de terminaison personnalisés et les autres paramètres sont conservés. La clé de cache inclut le point de terminaison afin que les résultats d'un autre modèle ne soient pas réutilisés. Les anciennes entrées de cache sans point de terminaison sont ignorées.
 
 ### Modèles de prompt personnalisés
 

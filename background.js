@@ -2,7 +2,7 @@
 console.log("Gemini Mail Review add-on loaded");
 
 var GeminiModels = {
-  ids: ['gemini-3.5-flash-lite', 'gemini-2.5-flash'],
+  ids: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'],
   defaultId: 'gemini-3.5-flash-lite',
   endpoint(id) {
     return `https://generativelanguage.googleapis.com/v1/models/${id}:generateContent`;

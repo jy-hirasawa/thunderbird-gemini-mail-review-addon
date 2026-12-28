@@ -52,6 +52,7 @@ The temporary add-on is removed when Thunderbird restarts.
    - Paste your API key
    - Choose a model, or enter a custom API endpoint URL. Save the settings to apply it.
      - Default: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - Available models: `gemini-3.5-flash-lite` and `gemini-3.8-flash`.
      - On update, the former default `gemini-2.5-flash` endpoint is migrated once; custom endpoints and other settings are preserved.
    - (Optional) Add custom prompt templates to customize how Gemini analyzes your emails
      - You can save up to 3 custom prompt templates with names

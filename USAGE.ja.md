@@ -13,6 +13,7 @@
    - Gemini API キーを入力
    - 一覧からモデルを選択するか独自の API エンドポイント URL を入力し、設定を保存
      - デフォルト: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - 選択可能なモデル: `gemini-3.5-flash-lite` と `gemini-3.8-flash`
      - 別のモデルを使う場合は、Google の [Gemini API モデル一覧](https://ai.google.dev/gemini-api/docs/models)にある利用可能なモデル ID を指定してください。
      - 更新時に旧デフォルトの `gemini-2.5-flash` エンドポイントを一度だけ移行します。独自エンドポイントやその他の設定は保持されます。
      - 移行に失敗した場合は、設定を保存する前に Thunderbird を再起動して再試行してください。

@@ -41,6 +41,7 @@
   },
   "modelLabel": { "message": "模型：", "description": "Label for model selection" },
   "modelCustom": { "message": "自定义端点", "description": "Custom endpoint selection" },
+  "errorSettingsNotLoaded": { "message": "设置仍在加载或加载失败。请重新加载设置页面后重试。", "description": "Settings actions before settings load" },
   "errorModelMigration": { "message": "设置迁移失败。请重新启动 Thunderbird 后再保存设置。", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API 端点：",

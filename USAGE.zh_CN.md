@@ -13,7 +13,9 @@
    - 输入您的 Gemini API 密钥
    - （可选）自定义 API 端点 URL 以使用不同的 Gemini 模型
      - 默认：`https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - 可选模型：`gemini-3.5-flash-lite` 和 `gemini-3.8-flash`。
      - 如需使用其他模型，请从 Google 的 [Gemini API 模型目录](https://ai.google.dev/gemini-api/docs/models)中选择当前可用的模型 ID。
+     - 更新时会一次性迁移旧默认模型 `gemini-2.5-flash`；自定义端点和其他设置会保留。
    - （可选）添加自定义提示模板以自定义 Gemini 分析您的电子邮件的方式
      - 您最多可以保存 3 个带有名称的自定义提示模板
      - 每个模板可以有一个描述性名称和自定义说明

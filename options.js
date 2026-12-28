@@ -46,6 +46,9 @@ const saveButton = document.getElementById('save');
 const testButton = document.getElementById('test');
 const clearCacheButton = document.getElementById('clear-cache');
 const statusDiv = document.getElementById('status');
+let settingsLoaded = false;
+let modelMigrationSucceeded = false;
+let settingsLoadError = 'errorSettingsNotLoaded';
 
 // Cache retention period constants
 const DEFAULT_CACHE_RETENTION_DAYS = 7;
@@ -98,12 +101,19 @@ function validateApiEndpoint(endpoint) {
 
 // Load saved settings
 async function loadSettings() {
+  settingsLoaded = false;
+  modelMigrationSucceeded = false;
+  settingsLoadError = 'errorSettingsNotLoaded';
+  saveButton.disabled = true;
+  testButton.disabled = true;
   try {
     const background = await browser.runtime.getBackgroundPage();
     if (!await background.modelMigration) {
+      settingsLoadError = 'errorModelMigration';
       showStatus(browser.i18n.getMessage('errorModelMigration'), 'error');
       return;
     }
+    modelMigrationSucceeded = true;
     const models = background.GeminiModels;
     models.ids.forEach(id => {
       const option = document.createElement('option');
@@ -201,15 +211,25 @@ async function loadSettings() {
     
     // Set cache retention days to saved value or default
     cacheRetentionInput.value = cacheRetentionDays ?? DEFAULT_CACHE_RETENTION_DAYS;
+    settingsLoaded = true;
     saveButton.disabled = false;
     testButton.disabled = false;
   } catch (error) {
     console.error('Error loading settings:', error);
+    saveButton.disabled = true;
+    testButton.disabled = true;
   }
+}
+
+function settingsReady() {
+  if (settingsLoaded && modelMigrationSucceeded) return true;
+  showStatus(browser.i18n.getMessage(settingsLoadError), 'error');
+  return false;
 }
 
 // Save settings
 async function saveSettings() {
+  if (!settingsReady()) return;
   const apiKey = apiKeyInput.value.trim();
   const apiEndpoint = apiEndpointInput.value.trim();
   const cacheRetentionDays = parseInt(cacheRetentionInput.value, 10);
@@ -278,6 +298,7 @@ async function saveSettings() {
 
 // Test API connection
 async function testConnection() {
+  if (!settingsReady()) return;
   const apiKey = apiKeyInput.value.trim();
   const apiEndpoint = apiEndpointInput.value.trim();
   

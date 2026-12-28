@@ -73,9 +73,10 @@ Das Add-on unterstützt konfigurierbare API-Endpunkte, sodass Benutzer verschied
 https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent
 ```
 
-Für ein anderes Modell wählen Sie eine verfügbare Modell-ID aus Googles [Gemini-API-Modellkatalog](https://ai.google.dev/gemini-api/docs/models) und ersetzen Sie den Modellnamen im Endpunkt.
+Wählen Sie ein Modell in den Einstellungen oder geben Sie einen benutzerdefinierten Endpunkt mit einer verfügbaren Modell-ID aus Googles [Gemini-API-Modellkatalog](https://ai.google.dev/gemini-api/docs/models) ein. Die integrierten Optionen sind `gemini-3.5-flash-lite` (Standard) und `gemini-3.8-flash`; das eingestellte Modell und der Endpunkt bleiben synchron. `gemini-2.5-flash` wird nur noch bei der Migration erkannt.
 
 Benutzer können den Endpunkt auf der Optionsseite konfigurieren. Wenn kein benutzerdefinierter Endpunkt festgelegt ist, wird automatisch der Standard (gemini-3.5-flash-lite) verwendet.
+Beim Start wird nur der exakte alte Standardendpunkt (`gemini-2.5-flash`) einmalig migriert; benutzerdefinierte Endpunkte und andere Einstellungen bleiben erhalten. Cache-Schlüssel enthalten den Endpunkt, sodass Ergebnisse eines anderen Modells nicht wiederverwendet werden. Alte Cache-Einträge ohne Endpunktangabe werden ignoriert.
 
 ### Benutzerdefinierte Prompt-Vorlagen
 
