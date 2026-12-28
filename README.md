@@ -96,14 +96,14 @@ The temporary add-on is removed when Thunderbird restarts.
 The add-on intelligently caches Gemini responses to:
 - **Save API calls**: Avoid unnecessary requests for emails you've already analyzed
 - **Faster feedback**: Show instant results when re-opening the same email
-- **Smart detection**: Automatically detects when email content changes and shows previous analysis first
+- **Smart detection**: When only email content changes, shows the previous analysis for reference
 
 **How caching works:**
-- Each review is identified by a hash of the exact processed prompt and model endpoint, so prompt/model changes do not reuse an unrelated result
+- Each review is identified by a hash incorporating the processed prompt, model endpoint, and privacy and custom-prompt settings, so changed settings do not reuse an unrelated result
 - On the first use after this privacy update, legacy cache entries and tab hashes are cleared because their keys used the previous request format
 - Each compose tab tracks the last analyzed content to detect changes
 - If you analyze the same email again, the cached response is shown instantly
-- **If you edit the email and check again:**
+- **If you edit the email and check again without changing the model, custom prompt, or privacy settings:**
   - The previous analysis is shown first with a "⚠️ Email content has changed" indicator
   - A "Request Again from Gemini" button appears to get fresh analysis for the updated content
   - This allows you to quickly see the previous feedback while deciding if you need a new review

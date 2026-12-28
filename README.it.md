@@ -10,6 +10,8 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 - ✅ **Controlli completi**: Verifica ortografia, grammatica, tono, professionalità e chiarezza
 - ⚠️ **Rilevamento problemi**: Identifica potenziali problemi come allegati mancanti o messaggi poco chiari
 - 🎯 **Facile da usare**: Clicca semplicemente sull'icona dell'estensione nella finestra di composizione
+- 🛡️ **Opzioni privacy**: Escludi destinatari, citazioni riconosciute o firme; maschera facoltativamente indirizzi email e numeri di telefono
+- 👀 **Anteprima della richiesta**: Esamina il prompt elaborato esatto e il modello selezionato prima dell'invio
 - 🔒 **Archiviazione locale**: le chiavi API e i dati della cache sono salvati localmente in Thunderbird; vedere i limiti sotto
 - 📦 **Cache intelligente**: Memorizza automaticamente le risposte per evitare chiamate API ridondanti per lo stesso contenuto email
 
@@ -54,6 +56,9 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
    - (Facoltativo) Configura i giorni di conservazione della cache (1-365 giorni)
      - Predefinito: 7 giorni
      - Determina per quanto tempo vengono conservati i risultati dell'analisi nella cache prima della scadenza
+   - Controlla le opzioni di **Protezione della privacy**. Per impostazione predefinita vengono esclusi il campo A, il testo citato riconosciuto e le sezioni di firma riconosciute; la mascheratura di indirizzi email e numeri di telefono è disattivata. Anteprima e cache sono attive.
+     - Le impostazioni non definite nelle installazioni esistenti usano questi valori predefiniti; le scelte salvate esplicitamente vengono mantenute dopo gli aggiornamenti.
+     - Disattivando la cache vengono eliminate le voci esistenti e gli hash delle schede.
    - Clicca su **Salva impostazioni**
    - (Facoltativo) Clicca su **Verifica connessione** per verificare che la configurazione funzioni
 
@@ -66,7 +71,9 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
    - **Modifica prompt personalizzato**: Rivedi e modifica il prompt prima dell'analisi
    - Clicca su **Analizza email** per avviare la revisione
 4. L'estensione analizzerà la tua email e mostrerà i risultati
-   - Se hai già analizzato questa email (stesso oggetto, destinatari e corpo), verrà mostrata istantaneamente la risposta dalla cache
+   - Con l'anteprima attiva per impostazione predefinita, controlla il prompt esatto e il modello, quindi scegli **Invia a Gemini** o **Annulla**. Annullando non viene inviata alcuna richiesta API.
+   - La chiave API non viene mostrata nell'anteprima; la richiesta usa il prompt visualizzato senza modificarlo.
+   - Se la stessa richiesta elaborata e lo stesso endpoint sono già stati esaminati, il risultato nella cache viene mostrato subito
    - Apparirà un indicatore "📦 Visualizzazione risposta dalla cache" quando vengono mostrati i risultati dalla cache
 5. Rivedi i feedback e i suggerimenti dell'IA
 6. Scegli tra:
@@ -79,27 +86,30 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 L'estensione memorizza intelligentemente le risposte di Gemini per:
 - **Risparmiare chiamate API**: Evitare richieste non necessarie per email già analizzate
 - **Feedback più veloce**: Mostrare risultati istantanei alla riapertura della stessa email
-- **Rilevamento intelligente**: Rileva automaticamente quando il contenuto dell'email cambia e mostra prima l'analisi precedente
+- **Rilevamento intelligente**: Rileva le modifiche del contenuto e mostra prima un'analisi precedente solo se modello/endpoint, prompt personalizzato e impostazioni di privacy sono invariati
 
 **Come funziona la cache:**
-- Ogni email è identificata da un hash univoco del suo oggetto, destinatari e contenuto del corpo
+- Ogni revisione è identificata da un hash del prompt elaborato esatto, dell'endpoint del modello e di un'impronta della configurazione privacy e dei prompt personalizzati; modifiche al prompt, al modello o a queste impostazioni non riutilizzano quindi un risultato non pertinente
+- Al primo utilizzo della cache dopo questo aggiornamento privacy, le vecchie voci e gli hash delle schede vengono eliminati una sola volta perché le chiavi precedenti usavano un formato di richiesta diverso
 - Ogni scheda di composizione tiene traccia dell'ultimo contenuto analizzato per rilevare le modifiche
 - Se analizzi di nuovo la stessa email, viene mostrata istantaneamente la risposta dalla cache
 - **Se modifichi l'email e la controlli di nuovo:**
+  - Il risultato precedente viene mostrato solo se modello/endpoint, prompt personalizzato e impostazioni di privacy non sono cambiati; altrimenti non viene mostrato come risultato non aggiornato.
   - Viene mostrata prima l'analisi precedente con un indicatore "⚠️ Il contenuto dell'email è cambiato"
   - Appare un pulsante "Richiedi di nuovo a Gemini" per ottenere una nuova analisi del contenuto aggiornato
   - Questo ti permette di vedere rapidamente il feedback precedente mentre decidi se hai bisogno di una nuova revisione
 - La cache memorizza le ultime 50 analisi email (le voci più vecchie vengono rimosse automaticamente)
 - Le risposte nella cache vengono conservate per un periodo configurabile (predefinito: 7 giorni) e scadono automaticamente dopo
 - Puoi personalizzare il periodo di conservazione della cache nelle impostazioni (1-365 giorni)
+- La cache è attiva per impostazione predefinita. Memorizza solo la risposta Gemini crittografata e il timestamp, non direttamente il corpo del messaggio originale né il prompt personalizzato. La risposta può comunque contenere informazioni personali o riservate.
+- Disattivando la cache si eliminano le voci esistenti e gli hash delle schede; le richieste in corso non possono salvarli di nuovo. Riattivandola, la cache è vuota. Puoi anche usare **Cancella tutti i dati dalla cache** nelle impostazioni.
 - La cache è memorizzata localmente nel tuo profilo Thunderbird usando browser.storage.local
 
-## Cosa viene analizzato
+## Elaborazione della privacy e dati inviati
 
-L'estensione invia le seguenti informazioni a Gemini per l'analisi:
-- Oggetto dell'email
-- Destinatario/i
-- Corpo dell'email (testo normale)
+La richiesta Gemini contiene le istruzioni di revisione dell'estensione, l'eventuale prompt personalizzato selezionato, l'oggetto e il corpo elaborato del messaggio. Gli allegati non vengono inclusi. Il campo A è omesso per impostazione predefinita; gli indirizzi riconosciuti dei destinatari vengono inoltre rimossi da oggetto, corpo e prompt personalizzato. Anche le citazioni riconosciute nelle risposte/inoltri e le sezioni di firma riconosciute vengono rimosse per impostazione predefinita. I corpi in testo semplice e HTML vengono convertiti in testo. La mascheratura di indirizzi email e probabili numeri di telefono è disattivata per impostazione predefinita.
+
+Questi filtri si basano su euristiche e possono non rilevare informazioni personali o riservate oppure rimuovere testo involontariamente. Non garantiscono l'anonimizzazione. Esamina l'anteprima prima di approvare e non fare affidamento su queste funzioni per contenuti altamente sensibili.
 
 L'IA controlla:
 - Errori di ortografia e grammatica
@@ -114,7 +124,9 @@ Questa estensione invia il contenuto delle tue email all'API Gemini di Google pe
 
 **Funzionalità di sicurezza**:
 - Le chiavi API e i prompt personalizzati sono memorizzati localmente con crittografia AES-GCM
-- I dati email nella cache sono crittografati con chiavi specifiche per email
+- Nella cache vengono memorizzate solo le risposte Gemini e i timestamp crittografati; le risposte possono comunque contenere informazioni personali o riservate
+- La cache non memorizza direttamente il corpo del messaggio originale né il prompt personalizzato. Disattivandola vengono eliminate le voci esistenti e gli hash delle schede.
+- L'ID della cache è memorizzato nel profilo e consente di derivare la chiave di crittografia; la crittografia della cache quindi non protegge dall'accesso al profilo.
 - La chiave delle impostazioni deriva dall'ID fisso dell'add-on e da un salt salvato; chi può leggere il profilo può recuperare la chiave API
 - Usa i controlli di accesso del sistema e la crittografia del disco, limita la chiave API Google e ruotala se esposta
 - Consulta [SECURITY.md](doc/it/SECURITY.md) per i dettagli

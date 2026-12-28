@@ -11,8 +11,12 @@ const source = fs.readFileSync(path.join(__dirname, '../popup.js'), 'utf8');
 const backgroundSource = fs.readFileSync(path.join(__dirname, '../background.js'), 'utf8');
 
 function loadBackground() {
+  let storageListener;
   const browser = {
-    storage: { local: { async get() { return {}; }, async set() {} } },
+    storage: {
+      local: { async get() { return {}; }, async set() {} },
+      onChanged: { addListener(listener) { storageListener = listener; } }
+    },
     runtime: { onInstalled: { addListener() {} } },
     composeAction: { onClicked: { addListener() {} } }
   };
@@ -26,10 +30,13 @@ function loadBackground() {
     clearTimeout
   });
   vm.runInContext(backgroundSource, context);
+  context.notifyStorageChanged = (...args) => storageListener(...args);
   return context;
 }
 
-function loadPopup({ data = {}, cryptoUtils = {}, runtime = {} } = {}) {
+function loadPopup({
+  data = {}, cryptoUtils = {}, runtime = null, onStorageChanged = () => {}
+} = {}) {
   let storageListener;
   const writes = [];
   const reads = [];
@@ -43,18 +50,41 @@ function loadPopup({ data = {}, cryptoUtils = {}, runtime = {} } = {}) {
           return Object.fromEntries(names.map(key => [key, data[key]]));
         },
         async set(values) {
+          const changes = {};
+          for (const [key, value] of Object.entries(values)) {
+            if (data[key] !== value) changes[key] = { oldValue: data[key], newValue: value };
+          }
           writes.push(values);
           Object.assign(data, values);
+          if (Object.keys(changes).length) {
+            storageListener?.(changes, 'local');
+            onStorageChanged(changes, 'local');
+          }
         },
         async remove(keys) {
-          for (const key of keys) delete data[key];
+          const changes = {};
+          for (const key of keys) {
+            if (Object.hasOwn(data, key)) {
+              changes[key] = { oldValue: data[key], newValue: undefined };
+              delete data[key];
+            }
+          }
+          if (Object.keys(changes).length) {
+            storageListener?.(changes, 'local');
+            onStorageChanged(changes, 'local');
+          }
         }
       },
       onChanged: { addListener(listener) { storageListener = listener; } }
     },
     i18n: { getMessage: id => id }
   };
-  if (runtime) browser.runtime = runtime;
+  if (runtime) {
+    browser.runtime = runtime;
+  } else {
+    const background = loadBackground();
+    browser.runtime = { async getBackgroundPage() { return background; } };
+  }
   const document = {
     addEventListener() {},
     getElementById(id) {
@@ -153,27 +183,117 @@ test('quoted message headers and HTML body content are converted without changin
     context.removeQuotedText(    'New reply\n\n-----Original Message-----\nFrom: a@example.com\nOld text'),
     'New reply'
   );
-  assert.equal(context.removeSignature('Message\n\nSent from my phone\nSignature'), 'Message');
+  assert.equal(context.removeSignature('Message\n\nSent from my phone'), 'Message');
   assert.equal(context.removeQuotedText('Nouvelle réponse\n\nLe lundi, Alice a écrit :\nAncien texte'), 'Nouvelle réponse');
   assert.equal(context.maskPhoneNumbers('番号：０９０－１２３４－５６７８'), '番号：[phone number]');
 
   const textNode = text => ({ nodeType: 3, nodeValue: text });
-  const element = (tagName, ...childNodes) => ({ nodeType: 1, tagName, childNodes });
+  const element = (tagName, ...childNodes) => ({
+    nodeType: 1, tagName, childNodes,
+    matches(selector) { return selector.startsWith('script,') && tagName === 'SCRIPT'; }
+  });
   const body = element('BODY',
     element('P', textNode('First paragraph')),
     element('P', textNode('Second'), element('BR'), textNode('line')),
     element('SCRIPT', textNode('not shown'))
   );
-  class TestDOMParser {
-    parseFromString() {
-      return {
-        body,
-        querySelectorAll: () => [{ remove() { body.childNodes.pop(); } }]
-      };
+  context.document.implementation = {
+    createHTMLDocument() {
+      return { createElement: () => ({ content: body }) };
     }
+  };
+  assert.equal(context.extractPlainText('<p>ignored fake source</p>', true), 'First paragraph\nSecond\nline');
+});
+
+test('phone masking handles multiple numbers and line boundaries without leaking parentheses', () => {
+  const { context } = loadPopup();
+  assert.equal(context.maskPhoneNumbers('Call (212) 555-0198 or ＋８１（０９０）１２３４－５６７８.'),
+    'Call [phone number] or [phone number].');
+  assert.equal(context.maskPhoneNumbers('212-555-0198\n415-555-0123'),
+    '[phone number]\n[phone number]');
+  assert.equal(context.maskPhoneNumbers('2125550198 4155550123'),
+    '[phone number] [phone number]');
+  assert.equal(context.maskPhoneNumbers('212-555-0198 415-555-0123'),
+    '[phone number] [phone number]');
+  assert.equal(context.maskPhoneNumbers('+1 (212) 555-0198 415-555-0123'),
+    '[phone number] [phone number]');
+  assert.equal(context.maskPhoneNumbers('555-1234 555-5678'), '[phone number] [phone number]');
+  assert.equal(context.maskPhoneNumbers('Date 2025-12-28; amount 1 000 000'),
+    'Date 2025-12-28; amount 1 000 000');
+  assert.equal(context.maskPhoneNumbers('電話０９０－１２３４－５６７８'), '電話[phone number]');
+  assert.equal(context.maskPhoneNumbers('1234567890123456'), '1234567890123456');
+});
+
+test('mobile sign-off is removed only at the end, preserving inline replies', () => {
+  const { context } = loadPopup();
+  assert.equal(context.removeSignature('Hello\nSent from my phone\n\nMy inline reply'),
+    'Hello\nSent from my phone\n\nMy inline reply');
+  assert.equal(context.removeSignature('Hello\nSent from my phone\n\n'), 'Hello');
+  assert.equal(context.removeSignature('Hello\n-- \nName\nTitle'), 'Hello');
+});
+
+test('inline quoted lines and attribution are removed without discarding replies', () => {
+  const { context } = loadPopup();
+  assert.equal(context.removeQuotedText('On Monday, Alice wrote:\n> First question\nFirst reply\n> Second question\nSecond reply'),
+    'First reply\nSecond reply');
+  for (const attribution of ['田中 さんは書きました:', '田中 さんが書きました：']) {
+    assert.equal(context.removeQuotedText(`${attribution}\n> 質問\n回答\n> 次の質問\n次の回答`), '回答\n次の回答');
+    assert.equal(context.removeQuotedText(`新しい返信\n${attribution}\n古い本文`), '新しい返信');
   }
-  context.DOMParser = TestDOMParser;
-  assert.equal(context.extractPlainText('<p>ignored fake source</p>'), 'First paragraph\nSecond\nline');
+  for (const marker of ['転送メッセージ', 'Message transféré', 'Weitergeleitete Nachricht', 'Messaggio inoltrato', '转发邮件']) {
+    assert.equal(context.removeQuotedText(`返信\n-------- ${marker} --------\n古い本文`), '返信');
+  }
+});
+
+test('compose body format is selected by isPlainText without mutating compose details', () => {
+  const { context } = loadPopup();
+  const plain = { isPlainText: true, body: '<p>HTML</p>', plainTextBody: 'Keep <tag> literally' };
+  const html = { isPlainText: false, body: '<p>HTML</p>', plainTextBody: 'alternate' };
+  const originals = JSON.stringify([plain, html]);
+  const plainContent = context.getComposeEmailContent(plain);
+  const htmlContent = context.getComposeEmailContent(html);
+  assert.equal(plainContent.body, 'Keep <tag> literally');
+  assert.equal(plainContent.bodyIsHtml, false);
+  assert.equal(context.preparePrivacyContent(plainContent, privacyDefaults, '').body, 'Keep <tag> literally');
+  assert.equal(htmlContent.body, '<p>HTML</p>');
+  assert.equal(htmlContent.bodyIsHtml, true);
+  assert.equal(JSON.stringify([plain, html]), originals);
+});
+
+test('HTML extraction excludes structural quotes and signatures independently', () => {
+  const { context } = loadPopup();
+  const text = nodeValue => ({ nodeType: 3, nodeValue });
+  const element = (tagName, classes, ...childNodes) => ({
+    nodeType: 1, tagName, childNodes,
+    matches(selector) {
+      if (selector.startsWith('script,')) return tagName === 'SCRIPT';
+      if (selector.startsWith('.moz-cite-prefix')) {
+        return (classes.includes('cite') && selector.includes('[type="cite"]')) ||
+          classes.some(name => selector.includes(`.${name}`));
+      }
+      if (selector.startsWith('.moz-signature')) return classes.includes('moz-signature');
+      return false;
+    }
+  });
+  const root = { nodeType: 11, childNodes: [
+    element('P', [], text('Before')),
+    element('BLOCKQUOTE', [], text('Formatted')),
+    element('BLOCKQUOTE', ['cite'], text('Quoted')),
+    element('DIV', ['moz-forward-container'], text('Forwarded')),
+    element('DIV', ['moz-signature'], text('Signature')),
+    element('P', [], text('After'))
+  ] };
+  context.document.implementation = {
+    createHTMLDocument: () => ({ createElement: () => ({ content: root }) })
+  };
+  const message = { body: '<p>source</p>', bodyIsHtml: true };
+  const extract = settings => context.preparePrivacyContent(message, {
+    ...privacyDefaults, excludeQuotedText: false, excludeSignature: false, ...settings
+  }, '').body;
+  assert.equal(extract({ excludeQuotedText: true, excludeSignature: true }), 'Before\nFormatted\nAfter');
+  assert.equal(extract({ excludeQuotedText: true }), 'Before\nFormatted\nSignature\nAfter');
+  assert.equal(extract({ excludeSignature: true }), 'Before\nFormatted\nQuoted\nForwarded\nAfter');
+  assert.equal(extract({}), 'Before\nFormatted\nQuoted\nForwarded\nSignature\nAfter');
 });
 
 test('preview renders the exact request and resolves approval or cancellation', async () => {
@@ -274,6 +394,8 @@ test('cache disabled skips reads and an in-flight save cannot recreate cache aft
   await started;
   active.data.cacheEnabled = false;
   active.change({ cacheEnabled: { oldValue: true, newValue: false } }, 'local');
+  active.data.cacheEnabled = true;
+  active.change({ cacheEnabled: { oldValue: false, newValue: true } }, 'local');
   finishEncryption();
   await saving;
   assert.equal(active.writes.some(write => Object.hasOwn(write, 'geminiCache')), false);
@@ -305,12 +427,13 @@ test('cache updates from multiple popup windows are serialized and merged', asyn
     async encryptCacheData(value) { return JSON.stringify(value); },
     async decryptCacheData(value) { return JSON.parse(value); }
   };
-  const first = loadPopup({ data, runtime, cryptoUtils });
-  const second = loadPopup({ data, runtime, cryptoUtils });
+  const notifyBackground = (...args) => background.notifyStorageChanged(...args);
+  const first = loadPopup({ data, runtime, cryptoUtils, onStorageChanged: notifyBackground });
+  const second = loadPopup({ data, runtime, cryptoUtils, onStorageChanged: notifyBackground });
 
   await Promise.all([
-    first.context.saveCachedResponse('first', 'first response', 0),
-    second.context.saveCachedResponse('second', 'second response', 0)
+    first.context.saveCachedResponse('first', 'first response'),
+    second.context.saveCachedResponse('second', 'second response')
   ]);
   assert.deepEqual(Object.keys(data.geminiCache).sort(), ['first', 'second']);
   assert.deepEqual(Object.keys(JSON.parse(data.geminiCache.first)).sort(), ['response', 'timestamp']);
@@ -344,4 +467,447 @@ test('clearing cache invalidates a request that was already saving', async () =>
   finishEncryption();
   await Promise.all([saving, clearing]);
   assert.equal(data.geminiCache, undefined);
+});
+
+test('a review that starts with caching disabled stays ineligible through re-enabling', async () => {
+  let finishMigration;
+  const migration = new Promise(resolve => { finishMigration = resolve; });
+  let finishDetails;
+  let detailsStarted;
+  const detailsReady = new Promise(resolve => { detailsStarted = resolve; });
+  const details = new Promise(resolve => { finishDetails = resolve; });
+  let finishRequest;
+  let requestStarted;
+  const requestReady = new Promise(resolve => { requestStarted = resolve; });
+  const request = new Promise(resolve => { finishRequest = resolve; });
+  const endpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent';
+  const background = {
+    modelMigration: migration,
+    GeminiModels: { defaultId: 'gemini-3.8-flash', endpoint: () => endpoint },
+    GeminiApi: {
+      validateEndpoint: value => ({ valid: true, url: value }),
+      async request() {
+        requestStarted();
+        return request;
+      }
+    },
+    getCacheWriteGeneration() { return 0; },
+    withCacheMutation(operation) { return operation(); },
+    invalidateCacheWrites() {}
+  };
+  const popup = loadPopup({
+    data: {
+      cacheEnabled: false,
+      geminiApiKey: 'CACHE_DISABLED_TEST_KEY',
+      geminiApiEndpoint: endpoint,
+      previewBeforeSend: true
+    },
+    runtime: { async getBackgroundPage() { return background; } }
+  });
+  const setEnabled = enabled => {
+    const oldValue = popup.data.cacheEnabled;
+    popup.data.cacheEnabled = enabled;
+    popup.change({ cacheEnabled: { oldValue, newValue: enabled } }, 'local');
+  };
+  popup.context.getCurrentComposeTab = async () => ({ id: 9 });
+  popup.context.getComposeDetails = async () => {
+    detailsStarted();
+    await details;
+    return {
+      subject: 'Subject',
+      to: ['person@example.org'],
+      plainTextBody: 'Draft body'
+    };
+  };
+  popup.context.displayResults = () => {};
+
+  const review = popup.context.analyzeEmail(false, true);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  setEnabled(true);
+  finishMigration(true);
+  await detailsReady;
+  setEnabled(false);
+  setEnabled(true);
+  finishDetails();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.ok(popup.elements.has('approve-request'), 'the privacy preview is open');
+  setEnabled(false);
+  setEnabled(true);
+  popup.elements.get('approve-request').listeners.get('click')();
+  await requestReady;
+  setEnabled(false);
+  setEnabled(true);
+  finishRequest('review');
+  await review;
+
+  assert.equal(popup.data.geminiCache, undefined);
+  assert.equal(popup.data.lastCheckedHashes, undefined);
+});
+
+test('preview approval sends the captured prompt and model after settings change', async () => {
+  const originalEndpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent';
+  const changedEndpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent';
+  const calls = [];
+  const background = {
+    modelMigration: Promise.resolve(true),
+    GeminiModels: { defaultId: 'gemini-3.8-flash', endpoint: () => originalEndpoint },
+    GeminiApi: {
+      validateEndpoint: value => ({ valid: true, url: value }),
+      async request(...args) {
+        calls.push(args);
+        return 'review';
+      }
+    }
+  };
+  const popup = loadPopup({
+    data: {
+      geminiApiKey: 'PREVIEW_SETTINGS_TEST_KEY',
+      geminiApiEndpoint: originalEndpoint,
+      previewBeforeSend: true,
+      cacheEnabled: false,
+      maskEmailAddresses: true
+    },
+    runtime: { async getBackgroundPage() { return background; } }
+  });
+  popup.context.getCurrentComposeTab = async () => ({ id: 10 });
+  popup.context.getComposeDetails = async () => ({
+    subject: 'Subject',
+    to: ['person@example.org'],
+    plainTextBody: 'Contact alice@example.org about this draft'
+  });
+  popup.context.displayResults = () => {};
+
+  const review = popup.context.analyzeEmail(false, true);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const previewPrompt = popup.elements.get('preview-prompt').textContent;
+  assert.match(previewPrompt, /\[email address\]/);
+  assert.doesNotMatch(previewPrompt, /alice@example\.org/);
+  popup.data.geminiApiEndpoint = changedEndpoint;
+  popup.data.maskEmailAddresses = false;
+  popup.change({
+    geminiApiEndpoint: { oldValue: originalEndpoint, newValue: changedEndpoint },
+    maskEmailAddresses: { oldValue: true, newValue: false }
+  }, 'local');
+  popup.elements.get('approve-request').listeners.get('click')();
+  await review;
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], originalEndpoint);
+  assert.equal(calls[0][2], previewPrompt);
+  assert.match(calls[0][2], /\[email address\]/);
+  assert.doesNotMatch(calls[0][2], /alice@example\.org/);
+});
+
+test('cache hits bypass preview while avoiding a Gemini request', async () => {
+  const endpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent';
+  const details = {
+    subject: 'Subject',
+    to: ['person@example.org'],
+    plainTextBody: 'Draft body'
+  };
+  let requests = 0;
+  const background = {
+    modelMigration: Promise.resolve(true),
+    GeminiModels: { defaultId: 'gemini-3.8-flash', endpoint: () => endpoint },
+    GeminiApi: {
+      validateEndpoint: value => ({ valid: true, url: value }),
+      async request() {
+        requests++;
+        return 'fresh review';
+      }
+    },
+    withCacheMutation(operation) { return operation(); },
+    getCacheWriteGeneration() { return 0; }
+  };
+  const cryptoUtils = {
+    async encryptCacheData(value) { return JSON.stringify(value); },
+    async decryptCacheData(value) { return JSON.parse(value); }
+  };
+  const popup = loadPopup({
+    data: {
+      geminiApiKey: 'CACHE_HIT_TEST_KEY',
+      geminiApiEndpoint: endpoint,
+      previewBeforeSend: true,
+      cacheEnabled: true,
+      privacyCacheSchemaVersion: 2
+    },
+    runtime: { async getBackgroundPage() { return background; } },
+    cryptoUtils
+  });
+  const identity = await popup.context.buildRequestIdentity(
+    details, '', endpoint, { ...privacyDefaults, cacheEnabled: true }
+  );
+  popup.data.geminiCache = {
+    [identity.cacheId]: JSON.stringify({ response: 'cached review', timestamp: Date.now() })
+  };
+  popup.context.getCurrentComposeTab = async () => ({ id: 11 });
+  popup.context.getComposeDetails = async () => details;
+  const displayed = [];
+  popup.context.displayResults = (...args) => displayed.push(args);
+
+  await popup.context.analyzeEmail(false, true);
+
+  assert.equal(requests, 0);
+  assert.deepEqual(displayed[0], ['cached review', true, false, '']);
+  assert.equal(popup.elements.has('request-preview'), false);
+});
+
+test('cache identity and fallback require matching privacy and request configuration', async () => {
+  const { context, data } = loadPopup({
+    data: { cacheEnabled: true, privacyCacheSchemaVersion: 2 }
+  });
+  const details = { subject: 'Subject', to: [], plainTextBody: 'Draft body' };
+  const baseline = await context.buildRequestIdentity(
+    details, 'Review this', 'endpoint-a', { ...privacyDefaults, cacheEnabled: true }
+  );
+  const stricter = await context.buildRequestIdentity(
+    details, 'Review this', 'endpoint-a', {
+      ...privacyDefaults, cacheEnabled: true, maskEmailAddresses: true
+    }
+  );
+  assert.notEqual(baseline.cacheId, stricter.cacheId);
+  assert.notEqual(baseline.configurationId, stricter.configurationId);
+
+  await context.saveLastCheckedHash(
+    12, baseline.cacheId, 'endpoint-a', 0, undefined, undefined, baseline.configurationId
+  );
+  assert.equal(
+    await context.getLastCheckedHash(12, 'endpoint-a', baseline.configurationId),
+    baseline.cacheId
+  );
+  assert.equal(
+    await context.getLastCheckedHash(12, 'endpoint-a', stricter.configurationId),
+    null
+  );
+  assert.equal(data.lastCheckedHashes[12].version, 2);
+});
+
+test('cross-window hash reads wait for queued cache removals', async () => {
+  const data = {
+    cacheEnabled: true,
+    privacyCacheSchemaVersion: 2,
+    lastCheckedHashes: {
+      13: {
+        hash: 'cache-id',
+        apiEndpoint: 'endpoint',
+        configurationId: 'configuration',
+        version: 2,
+        timestamp: Date.now()
+      }
+    }
+  };
+  const background = loadBackground();
+  const popup = loadPopup({
+    data,
+    runtime: { async getBackgroundPage() { return background; } }
+  });
+  let releaseRemoval;
+  let removalStarted;
+  const started = new Promise(resolve => { removalStarted = resolve; });
+  const waitForRemoval = new Promise(resolve => { releaseRemoval = resolve; });
+  const removal = background.withCacheMutation(async () => {
+    removalStarted();
+    await waitForRemoval;
+    await popup.context.browser.storage.local.remove(['lastCheckedHashes']);
+  });
+  await started;
+  const reading = popup.context.getLastCheckedHash(
+    13, 'endpoint', 'configuration'
+  );
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(popup.reads.some(keys => keys === 'lastCheckedHashes'), false);
+  releaseRemoval();
+  await removal;
+  assert.equal(await reading, null);
+});
+
+test('external cache removal invalidates pending writes in every popup window', async () => {
+  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 };
+  const background = loadBackground();
+  let finishEncryption;
+  let encryptionStarted;
+  const started = new Promise(resolve => { encryptionStarted = resolve; });
+  const encryption = new Promise(resolve => { finishEncryption = resolve; });
+  const runtime = { async getBackgroundPage() { return background; } };
+  const cryptoUtils = {
+    async encryptCacheData(value) {
+      encryptionStarted();
+      await encryption;
+      return JSON.stringify(value);
+    }
+  };
+  const first = loadPopup({ data, runtime, cryptoUtils });
+  const second = loadPopup({ data, runtime, cryptoUtils });
+  const saving = first.context.saveCachedResponse(
+    'cache-id', 'response', 0, background.getCacheWriteGeneration(), background
+  );
+  await started;
+  delete data.geminiCache;
+  const change = { geminiCache: { oldValue: {}, newValue: undefined } };
+  first.change(change, 'local');
+  second.change(change, 'local');
+  background.notifyStorageChanged(change, 'local');
+  finishEncryption();
+  await saving;
+
+  assert.equal(data.geminiCache, undefined);
+  assert.equal(first.writes.some(write => Object.hasOwn(write, 'geminiCache')), false);
+});
+
+test('external disable or removal invalidates a cache read during decryption', async () => {
+  for (const changeKind of ['disable', 'remove']) {
+    const data = {
+      cacheEnabled: true,
+      privacyCacheSchemaVersion: 2,
+      geminiCache: { 'cache-id': 'encrypted-entry' }
+    };
+    const background = loadBackground();
+    let finishDecryption;
+    let decryptionStarted;
+    const started = new Promise(resolve => { decryptionStarted = resolve; });
+    const decryption = new Promise(resolve => { finishDecryption = resolve; });
+    const popup = loadPopup({
+      data,
+      runtime: { async getBackgroundPage() { return background; } },
+      cryptoUtils: {
+        async decryptCacheData() {
+          decryptionStarted();
+          await decryption;
+          return { response: 'stale review', timestamp: Date.now() };
+        }
+      }
+    });
+    const reading = popup.context.getCachedResponse(
+      'cache-id', 0, background.getCacheWriteGeneration(), background
+    );
+    await started;
+    let changes;
+    if (changeKind === 'disable') {
+      data.cacheEnabled = false;
+      changes = { cacheEnabled: { oldValue: true, newValue: false } };
+    } else {
+      delete data.geminiCache;
+      changes = { geminiCache: { oldValue: { 'cache-id': 'encrypted-entry' }, newValue: undefined } };
+    }
+    popup.change(changes, 'local');
+    background.notifyStorageChanged(changes, 'local');
+    finishDecryption();
+
+    assert.equal(await reading, null, changeKind);
+    assert.equal(popup.writes.some(write => Object.hasOwn(write, 'geminiCache')), false);
+  }
+});
+
+test('concurrent popup schema migrations cannot erase cache writes', async () => {
+  const data = {
+    cacheEnabled: true,
+    geminiCache: { legacy: 'entry' },
+    lastCheckedHashes: { old: 'hash' }
+  };
+  const background = loadBackground();
+  const runtime = { async getBackgroundPage() { return background; } };
+  const cryptoUtils = {
+    async encryptCacheData(value) { return JSON.stringify(value); },
+    async decryptCacheData(value) { return JSON.parse(value); }
+  };
+  const notifyBackground = (...args) => background.notifyStorageChanged(...args);
+  const first = loadPopup({ data, runtime, cryptoUtils, onStorageChanged: notifyBackground });
+  const second = loadPopup({ data, runtime, cryptoUtils, onStorageChanged: notifyBackground });
+
+  await Promise.all([
+    first.context.ensureCurrentCacheSchema(),
+    second.context.ensureCurrentCacheSchema()
+  ]);
+  await Promise.all([
+    first.context.saveCachedResponse('first', 'first response'),
+    second.context.saveCachedResponse('second', 'second response')
+  ]);
+
+  assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.deepEqual(Object.keys(data.geminiCache).sort(), ['first', 'second']);
+});
+
+test('the first review after schema migration can still populate the cache', async () => {
+  const endpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent';
+  const data = {
+    cacheEnabled: true,
+    previewBeforeSend: false,
+    geminiApiKey: 'SCHEMA_MIGRATION_TEST_KEY',
+    geminiApiEndpoint: endpoint,
+    geminiCache: { legacy: 'entry' },
+    lastCheckedHashes: { old: 'hash' }
+  };
+  const background = loadBackground();
+  background.modelMigration = Promise.resolve(true);
+  background.GeminiModels = {
+    defaultId: 'gemini-3.8-flash',
+    endpoint: () => endpoint
+  };
+  background.GeminiApi.validateEndpoint = value => ({ valid: true, url: value });
+  let requests = 0;
+  background.GeminiApi.request = async () => {
+    requests++;
+    return 'fresh review';
+  };
+  const popup = loadPopup({
+    data,
+    runtime: { async getBackgroundPage() { return background; } },
+    onStorageChanged: (...args) => background.notifyStorageChanged(...args),
+    cryptoUtils: { async encryptCacheData(value) { return JSON.stringify(value); } }
+  });
+  popup.context.getCurrentComposeTab = async () => ({ id: 14 });
+  popup.context.getComposeDetails = async () => ({
+    subject: 'Subject',
+    to: [],
+    plainTextBody: 'Draft body'
+  });
+  popup.context.displayResults = () => {};
+
+  await popup.context.analyzeEmail(false, true);
+
+  assert.equal(requests, 1);
+  assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.equal(Object.keys(data.geminiCache).length, 1);
+  assert.equal(Object.keys(data.lastCheckedHashes).length, 1);
+});
+
+test('schema migration does not recreate cache after an external disable', async () => {
+  const data = {
+    cacheEnabled: true,
+    geminiCache: { legacy: 'entry' },
+    lastCheckedHashes: { old: 'hash' }
+  };
+  const background = loadBackground();
+  let releaseQueue;
+  let queueStarted;
+  const started = new Promise(resolve => { queueStarted = resolve; });
+  const queued = new Promise(resolve => { releaseQueue = resolve; });
+  const blocker = background.withCacheMutation(async () => {
+    queueStarted();
+    await queued;
+  });
+  await started;
+  const popup = loadPopup({
+    data,
+    runtime: { async getBackgroundPage() { return background; } },
+    onStorageChanged: (...args) => background.notifyStorageChanged(...args)
+  });
+  const migration = popup.context.ensureCurrentCacheSchema();
+  data.cacheEnabled = false;
+  delete data.geminiCache;
+  delete data.lastCheckedHashes;
+  const changes = {
+    cacheEnabled: { oldValue: true, newValue: false },
+    geminiCache: { oldValue: { legacy: 'entry' }, newValue: undefined },
+    lastCheckedHashes: { oldValue: { old: 'hash' }, newValue: undefined }
+  };
+  popup.change(changes, 'local');
+  background.notifyStorageChanged(changes, 'local');
+  releaseQueue();
+
+  await Promise.all([blocker, migration]);
+  assert.equal(data.cacheEnabled, false);
+  assert.equal(data.geminiCache, undefined);
+  assert.equal(data.lastCheckedHashes, undefined);
+  assert.equal(data.privacyCacheSchemaVersion, undefined);
 });

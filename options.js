@@ -276,22 +276,21 @@ async function saveSettings() {
     // Encrypt sensitive data
     const encryptedApiKey = await window.CryptoUtils.encryptSettings(apiKey);
     const encryptedCustomPromptTemplates = await window.CryptoUtils.encryptSettings(customPromptTemplates);
-    const background = updatedPrivacySettings.cacheEnabled
-      ? null : await browser.runtime.getBackgroundPage();
+    const background = await browser.runtime.getBackgroundPage();
     background?.invalidateCacheWrites?.();
     
-    await browser.storage.local.set({ 
-      geminiApiKeyEncrypted: encryptedApiKey,
-      geminiApiEndpoint: apiEndpoint,
-      customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
-      cacheRetentionDays: cacheRetentionDays,
-      ...updatedPrivacySettings
+    await background.withCacheMutation(async () => {
+      await browser.storage.local.set({
+        geminiApiKeyEncrypted: encryptedApiKey,
+        geminiApiEndpoint: apiEndpoint,
+        customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
+        cacheRetentionDays: cacheRetentionDays,
+        ...updatedPrivacySettings
+      });
+      if (!updatedPrivacySettings.cacheEnabled) {
+        await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+      }
     });
-    if (!updatedPrivacySettings.cacheEnabled) {
-      await background.withCacheMutation(() =>
-        browser.storage.local.remove(['geminiCache', 'lastCheckedHashes'])
-      );
-    }
     
     // Remove legacy unencrypted fields after successful save
     // This migration is safe because encrypted versions were just saved successfully

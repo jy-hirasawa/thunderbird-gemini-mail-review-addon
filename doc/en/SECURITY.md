@@ -34,7 +34,7 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
 4. **Email Cache** (`geminiCache`)
    - Stores only the Gemini response and timestamp; the response may contain personal or confidential information
    - Does not store the original email body or custom prompt directly
-   - Each entry is encrypted using AES-GCM. The key is derived from a SHA-256 hash of the exact request prompt and endpoint; that hash is also the cache key, so this is not protection against someone who can read the profile
+   - Each entry is encrypted using AES-GCM. The key is derived from a SHA-256 cache ID incorporating the processed prompt, endpoint, and privacy and custom-prompt settings; that ID is stored with the cache, so this is not protection against someone who can read the profile
    - Limited to 50 most recent entries
    - Automatically expires based on cache retention setting (default: 7 days)
    - Caching is enabled by default; disabling it deletes existing entries and tab hashes, and in-flight requests cannot recreate them
@@ -42,10 +42,10 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - Can also be cleared manually via Settings
 
 5. **Last Checked Hashes** (`lastCheckedHashes`)
-   - SHA-256 hashes of the processed request prompt and endpoint for change detection
+   - Request and configuration hashes and the endpoint for change detection
    - Limited to 20 most recent entries
-   - Only stores hash values, not actual content
-   - Not encrypted (already hashed)
+   - Also stores tab IDs, timestamps and a format version, but not the actual message or prompt
+   - Metadata is not encrypted
 
 6. **Profile Encryption Salt** (`profileEncryptionSalt`)
    - Random 16-byte salt used for key derivation

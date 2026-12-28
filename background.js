@@ -21,7 +21,11 @@ var invalidateCacheWrites = () => ++cacheWriteGeneration;
 
 browser.storage.onChanged?.addListener?.((changes, areaName) => {
   if (areaName === 'local' &&
-      ((changes.cacheEnabled && changes.cacheEnabled.newValue === false) ||
+      (['cacheEnabled', 'cacheRetentionDays', 'geminiApiEndpoint',
+        'excludeRecipients', 'excludeQuotedText', 'excludeSignature',
+        'maskEmailAddresses', 'maskPhoneNumbers', 'previewBeforeSend',
+        'customPrompt', 'customPromptTemplates', 'customPromptTemplatesEncrypted']
+        .some(key => changes[key]) ||
        (changes.geminiCache && changes.geminiCache.newValue === undefined) ||
        (changes.lastCheckedHashes && changes.lastCheckedHashes.newValue === undefined))) {
     invalidateCacheWrites();

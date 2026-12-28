@@ -31,25 +31,20 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
    - Les modèles non chiffrés hérités sont automatiquement migrés lors de la prochaine sauvegarde
 
 4. **Cache d'e-mails** (`geminiCache`)
-   - Résultats d'analyse mis en cache incluant :
-     - Sujet de l'e-mail (nettoyé)
-     - Destinataires de l'e-mail (nettoyés)
-     - Contenu du corps de l'e-mail (nettoyé, max 10 000 caractères)
-     - Réponse d'analyse de l'IA
-     - Horodatage
-     - Prompt personnalisé utilisé
-   - **Chaque entrée de cache est chiffrée avec AES-GCM en utilisant l'ID de l'e-mail comme clé** (NOUVEAU dans v1.1)
-   - L'ID de l'e-mail est un hachage SHA-256 du contenu de l'e-mail (sujet + destinataires + corps)
-   - Le chiffrement garantit que les données mises en cache sont liées à un contenu d'e-mail spécifique
+   - Stocke uniquement la réponse Gemini et l'horodatage ; la réponse peut contenir des informations personnelles ou confidentielles
+   - Ne stocke directement ni le corps du message d'origine ni le prompt personnalisé
+   - Chaque entrée est chiffrée avec AES-GCM. La clé de cache comprend des hachages du prompt exact de la requête, du point de terminaison et d'une empreinte de configuration (y compris les paramètres de confidentialité et de prompts personnalisés) ; cette clé est également stockée et ne protège donc pas contre une personne ayant accès au profil
    - Limité à 50 entrées les plus récentes
    - Expire automatiquement en fonction du paramètre de rétention du cache (par défaut : 7 jours)
-   - Peut être effacé manuellement via les paramètres
+   - Le cache est activé par défaut. Le désactiver supprime les entrées existantes et les hachages d'onglet ; les requêtes en cours ne peuvent pas les recréer ensuite
+   - Une migration unique du schéma efface les anciennes entrées de cache et les hachages d'onglet, car leurs clés utilisaient un autre format de requête (`privacyCacheSchemaVersion`)
+   - Peut également être effacé manuellement via les paramètres
 
 5. **Derniers hachages vérifiés** (`lastCheckedHashes`)
-   - Hachages SHA-256 des e-mails récemment vérifiés pour la détection des changements
+   - Pour chaque onglet, un enregistrement comprenant l'identifiant de l'onglet, les hachages du cache/de configuration, le point de terminaison, l'horodatage et la version du format pour détecter les changements
    - Limité à 20 entrées les plus récentes
-   - Ne stocke que les valeurs de hachage, pas le contenu réel
-   - Non chiffré (déjà haché)
+   - Non chiffré
+   - Ne stocke pas directement le texte du message d'origine ni le prompt
 
 6. **Sel de chiffrement du profil** (`profileEncryptionSalt`)
    - Sel aléatoire de 16 octets utilisé pour la dérivation de clé
@@ -74,17 +69,17 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
    - Sel : Sel aléatoire de 16 octets, unique par profil
    - Matériau de base : identifiant fixe de l'extension dans le manifeste (non secret)
 
-2. **Clé spécifique à l'e-mail** (pour le cache) :
+2. **Clé spécifique à la requête** (pour le cache) :
    - Dérivée à l'aide de PBKDF2 avec SHA-256
    - Itérations : 10 000 (inférieur pour les performances, toujours sécurisé)
    - Sel : Chaîne fixe pour la cohérence
-   - Matériau de base : ID de l'e-mail (hachage SHA-256 du contenu de l'e-mail)
+   - Matériau de base : ID de requête (hachages du prompt, du point de terminaison et de l'empreinte de configuration)
 
 ### Rétrocompatibilité
 
 - Détecte et déchiffre automatiquement les données non chiffrées héritées
 - Migre vers le format chiffré lors de la prochaine sauvegarde
-- Aucune perte de données pendant la migration
+- Les données de paramètres chiffrées ne sont pas perdues pendant la migration ; la migration distincte et unique du schéma du cache supprime les anciennes entrées et les hachages d'onglet.
 
 ## Mesures de sécurité
 
@@ -92,7 +87,7 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 
 1. **Protection améliorée des données**
    - Les clés API et les prompts personnalisés ne sont plus stockés en texte brut
-   - Le contenu d'e-mail mis en cache est chiffré avec des clés spécifiques à l'e-mail
+   - Les réponses Gemini et horodatages mis en cache sont chiffrés ; la clé de cache enregistrée permet toutefois de dériver la clé de chiffrement
    - Ne protège pas contre l'accès au répertoire du profil
 
 2. **Chiffrement spécifique au profil**
@@ -100,10 +95,10 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
    - Avec l'identifiant fixe et le sel, les données peuvent être déchiffrées dans un autre profil
    - Ce n'est pas une isolation par clé secrète
 
-3. **Chiffrement du cache spécifique à l'e-mail**
-   - Chaque e-mail mis en cache est chiffré avec une clé dérivée de son contenu
-   - Même si quelqu'un accède au cache, il a besoin du contenu de l'e-mail pour déchiffrer
-   - Fournit une couche de sécurité supplémentaire pour les données mises en cache
+3. **Chiffrement du cache spécifique à la requête**
+   - Chaque réponse stockée est chiffrée avec une clé dérivée de la clé de cache
+   - La clé comprend le prompt, le point de terminaison et une empreinte de configuration, et est stockée comme clé du cache ; toute personne ayant accès au profil peut dériver la même clé
+   - Le chiffrement ne protège pas les données du cache contre l'accès au répertoire du profil
 
 ### Validation et nettoyage des entrées
 
@@ -130,10 +125,9 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 
 ### Sécurité du cache
 
-1. **Chiffrement** (NOUVEAU dans v1.1)
-   - Chaque entrée de cache est chiffrée avec AES-GCM en utilisant l'ID de l'e-mail comme clé
-   - L'ID de l'e-mail est dérivé du contenu de l'e-mail (hachage SHA-256)
-   - Fournit un chiffrement spécifique au contenu pour les données mises en cache
+1. **Chiffrement**
+   - Chaque réponse et horodatage est chiffré avec AES-GCM à l'aide d'une clé dérivée de la clé de cache
+   - La clé de cache comprend le prompt, le point de terminaison et l'empreinte de configuration, et est stockée ; le chiffrement ne protège pas contre l'accès au profil
 
 2. **Expiration automatique**
    - Les données mises en cache expirent automatiquement après la période de rétention configurée
@@ -148,11 +142,20 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
    - Cache limité à 50 entrées les plus récentes
    - Les entrées les plus anciennes sont automatiquement supprimées lorsque la limite est atteinte
 
+5. **Contrôle du cache**
+   - Le cache est activé par défaut et peut être désactivé dans les paramètres
+   - Sa désactivation supprime les entrées existantes et les hachages d'onglet ; les requêtes en cours ne peuvent plus enregistrer de données après ce changement
+   - Sa réactivation repart d'un cache vide
+
 ## Considérations de confidentialité
 
 ### Transmission de données
 
-- Le contenu de l'e-mail est transmis à l'API Gemini de Google pour l'analyse
+- Le prompt réel, qui contient les instructions de révision, le prompt personnalisé éventuel, le sujet et le corps traité du message, est transmis à l'API Gemini de Google
+- Le champ « À » est omis par défaut ; les adresses reconnues des destinataires sont aussi retirées du sujet, du corps et du prompt personnalisé. Les citations reconnues et les sections de signature reconnues sont également exclues par défaut.
+- L'aperçu de la requête API est activé par défaut et affiche le prompt exact et le modèle avant approbation
+- La clé API est envoyée uniquement dans l'en-tête de la requête et ne figure ni dans l'aperçu ni dans le cache
+- Les corps texte et HTML sont traités ; la détection des citations/signatures et le masquage facultatif sont heuristiques et ne garantissent pas la suppression de toutes les informations personnelles ou confidentielles. Le masquage des adresses e-mail et des numéros de téléphone est désactivé par défaut.
 - Les données sont envoyées via HTTPS
 - Soumis à la [Politique de confidentialité de Google](https://policies.google.com/privacy)
 
@@ -160,9 +163,9 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 
 - Toutes les données sont stockées localement dans le répertoire de profil de Thunderbird
 - Aucune donnée n'est transmise à des tiers sauf l'API Gemini de Google
-- **La clé API et les prompts personnalisés sont maintenant chiffrés** (NOUVEAU dans v1.1)
-- **Les données d'e-mail mises en cache sont maintenant chiffrées** (NOUVEAU dans v1.1)
-- Les clés de chiffrement sont dérivées d'identifiants spécifiques au profil et à l'e-mail
+- **La clé API et les prompts personnalisés sont chiffrés**
+- **Seuls la réponse Gemini et l'horodatage sont mis en cache**, pas le corps du message d'origine ni le prompt personnalisé
+- La réponse peut néanmoins contenir des informations personnelles ou confidentielles. Elle est chiffrée, mais la clé de cache enregistrée permet de dériver la clé de chiffrement et ne protège pas contre l'accès au profil.
 
 ### Recommandations pour les e-mails sensibles
 
@@ -176,15 +179,19 @@ Pour les e-mails contenant des informations sensibles ou confidentielles :
    - Définir la rétention du cache sur 1 jour pour un travail sensible
    - Configurable dans Paramètres → Jours de rétention du cache
 
-3. **Désactiver la mise en cache** (Approche manuelle)
-   - Effacer le cache avant et après chaque utilisation
-   - Remarque : Cela nécessitera des appels API pour chaque vérification d'e-mail
+3. **Désactiver la mise en cache**
+   - Désactiver « Enregistrer les résultats de révision dans le cache » dans les paramètres ; les réponses existantes et les hachages d'onglet seront supprimés
+   - La réactivation repart d'un cache vide
 
-4. **Consulter la politique de confidentialité**
+4. **Vérifier avant l'envoi**
+   - Laisser l'aperçu de la requête API activé et en vérifier le contenu avant approbation
+   - Ne pas supposer que les filtres automatiques ont supprimé toutes les informations personnelles ou confidentielles
+
+5. **Consulter la politique de confidentialité**
    - Comprendre que le contenu des e-mails est envoyé au service d'IA de Google
    - Consulter les pratiques de traitement des données de Google
 
-5. **Envisager de ne pas utiliser le module complémentaire**
+6. **Envisager de ne pas utiliser le module complémentaire**
    - Pour les e-mails hautement confidentiels, envisager de ne pas utiliser la révision par IA
    - S'appuyer plutôt sur une révision manuelle
 
@@ -200,10 +207,9 @@ Si vous découvrez une vulnérabilité de sécurité dans ce module complémenta
 
 ### Sécurité du stockage du navigateur
 
-- **Le chiffrement est maintenant implémenté** (NOUVEAU dans v1.1)
+- **Chiffrement**
   - Les clés API et les prompts personnalisés sont chiffrés avec AES-GCM
-  - Les données d'e-mail mises en cache sont chiffrées avec des clés spécifiques à l'e-mail
-  - Les clés de chiffrement sont dérivées d'identifiants de profil et d'e-mail
+  - Les réponses Gemini et horodatages mis en cache sont chiffrés, mais la clé de cache contenant les hachages du prompt, du point de terminaison et de configuration est stockée dans le profil
 - Cependant, les clés de chiffrement sont dérivées d'identifiants d'exécution
   - Quelqu'un ayant accès à votre profil Thunderbird peut potentiellement accéder aux données
   - Le chiffrement fournit une protection supplémentaire mais n'est pas un chiffrement de bout en bout
@@ -213,7 +219,7 @@ Si vous découvrez une vulnérabilité de sécurité dans ce module complémenta
 
 - **Dérivation de clé** : Les clés de chiffrement sont dérivées de l'ID d'exécution du navigateur et des sels
   - Pas aussi fort que les mots de passe fournis par l'utilisateur
-  - Ne protège pas contre l'accès au répertoire de profil
+  - Ne protège pas contre une personne pouvant lire le profil
   - Ne protège pas contre les attaquants déterminés avec un accès système complet
 
 - **Pas de mot de passe principal** : Contrairement à un gestionnaire de mots de passe, il n'y a pas de mot de passe principal

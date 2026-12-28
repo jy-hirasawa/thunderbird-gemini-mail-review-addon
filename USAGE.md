@@ -82,7 +82,7 @@ When you review an email you've already analyzed, you'll see a cached response i
 *Cached analysis result showing instantly with "📦 Showing cached response" indicator*
 
 ### Content Changed Warning
-If you edit your email after analyzing it, the next review will show the previous analysis with a warning:
+If you edit your email after analyzing it without changing the model, custom prompt, or privacy settings, the next review can show the previous analysis with a warning:
 
 ![Content Changed](doc/images/popup-content-changed.png)
 *Previous analysis displayed with "⚠️ Email content has changed" warning and option to request fresh analysis*
