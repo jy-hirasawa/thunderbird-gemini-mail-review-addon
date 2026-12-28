@@ -77,6 +77,12 @@ test('shared request sends the API key only in the header and returns validated 
   const noncanonical = endpoint.replace('generativelanguage.googleapis.com', 'GENERATIVELANGUAGE.GOOGLEAPIS.COM:443');
   await context.GeminiApi.request(noncanonical, apiKey, 'A test prompt');
   assert.equal(request.url, endpoint);
+  const review = {
+    systemInstruction: { parts: [{ text: 'System instructions' }] },
+    contents: [{ parts: [{ text: 'Untrusted email' }] }]
+  };
+  await context.GeminiApi.request(endpoint, apiKey, review);
+  assert.deepEqual(JSON.parse(request.options.body), review);
 });
 
 test('request failures return fixed error identifiers without response or request contents', async () => {
