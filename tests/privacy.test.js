@@ -8,6 +8,26 @@ const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
 const source = fs.readFileSync(path.join(__dirname, '../popup.js'), 'utf8');
+const backgroundSource = fs.readFileSync(path.join(__dirname, '../background.js'), 'utf8');
+
+function loadBackground() {
+  const browser = {
+    storage: { local: { async get() { return {}; }, async set() {} } },
+    runtime: { onInstalled: { addListener() {} } },
+    composeAction: { onClicked: { addListener() {} } }
+  };
+  const context = vm.createContext({
+    browser,
+    URL,
+    AbortController,
+    fetch: async () => {},
+    console: { log() {}, error() {} },
+    setTimeout,
+    clearTimeout
+  });
+  vm.runInContext(backgroundSource, context);
+  return context;
+}
 
 function loadPopup({ data = {}, cryptoUtils = {}, runtime = {} } = {}) {
   let storageListener;
@@ -275,4 +295,53 @@ test('cache schema migration clears legacy entries once', async () => {
   data.geminiCache = { current: 'new entry' };
   await context.ensureCurrentCacheSchema();
   assert.deepEqual(data.geminiCache, { current: 'new entry' });
+});
+
+test('cache updates from multiple popup windows are serialized and merged', async () => {
+  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 };
+  const background = loadBackground();
+  const runtime = { async getBackgroundPage() { return background; } };
+  const cryptoUtils = {
+    async encryptCacheData(value) { return JSON.stringify(value); },
+    async decryptCacheData(value) { return JSON.parse(value); }
+  };
+  const first = loadPopup({ data, runtime, cryptoUtils });
+  const second = loadPopup({ data, runtime, cryptoUtils });
+
+  await Promise.all([
+    first.context.saveCachedResponse('first', 'first response', 0),
+    second.context.saveCachedResponse('second', 'second response', 0)
+  ]);
+  assert.deepEqual(Object.keys(data.geminiCache).sort(), ['first', 'second']);
+  assert.deepEqual(Object.keys(JSON.parse(data.geminiCache.first)).sort(), ['response', 'timestamp']);
+});
+
+test('clearing cache invalidates a request that was already saving', async () => {
+  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 };
+  const background = loadBackground();
+  let finishEncryption;
+  let encryptionStarted;
+  const started = new Promise(resolve => { encryptionStarted = resolve; });
+  const encryption = new Promise(resolve => { finishEncryption = resolve; });
+  const popup = loadPopup({
+    data,
+    runtime: { async getBackgroundPage() { return background; } },
+    cryptoUtils: {
+      async encryptCacheData(value) {
+        encryptionStarted();
+        await encryption;
+        return JSON.stringify(value);
+      }
+    }
+  });
+  const generation = background.getCacheWriteGeneration();
+  const saving = popup.context.saveCachedResponse('review', 'response', 0, generation, background);
+  await started;
+  background.invalidateCacheWrites();
+  const clearing = background.withCacheMutation(() =>
+    popup.context.browser.storage.local.remove(['geminiCache', 'lastCheckedHashes'])
+  );
+  finishEncryption();
+  await Promise.all([saving, clearing]);
+  assert.equal(data.geminiCache, undefined);
 });

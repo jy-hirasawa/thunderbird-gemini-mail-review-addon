@@ -9,6 +9,25 @@ var GeminiModels = {
   }
 };
 
+var cacheMutationQueue = Promise.resolve();
+var cacheWriteGeneration = 0;
+var withCacheMutation = operation => {
+  const result = cacheMutationQueue.then(operation);
+  cacheMutationQueue = result.catch(() => {});
+  return result;
+};
+var getCacheWriteGeneration = () => cacheWriteGeneration;
+var invalidateCacheWrites = () => ++cacheWriteGeneration;
+
+browser.storage.onChanged?.addListener?.((changes, areaName) => {
+  if (areaName === 'local' &&
+      ((changes.cacheEnabled && changes.cacheEnabled.newValue === false) ||
+       (changes.geminiCache && changes.geminiCache.newValue === undefined) ||
+       (changes.lastCheckedHashes && changes.lastCheckedHashes.newValue === undefined))) {
+    invalidateCacheWrites();
+  }
+});
+
 var GeminiApi = {
   timeoutMs: 30000,
   errorIds: [

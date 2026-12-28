@@ -27,6 +27,7 @@ let cachedTTL = null; // Cache the TTL value to avoid redundant storage reads
 let customPromptTemplates = null; // Store loaded templates
 let cacheWriteGeneration = 0;
 let cacheSchemaReady = null;
+let localCacheMutationQueue = Promise.resolve();
 const CURRENT_CACHE_SCHEMA_VERSION = 2;
 
 const DEFAULT_PRIVACY_SETTINGS = {
@@ -52,14 +53,33 @@ async function isCacheEnabled() {
   return cacheEnabled !== false;
 }
 
+async function runCacheMutation(operation) {
+  let background = null;
+  try {
+    background = await browser.runtime?.getBackgroundPage?.();
+  } catch (error) {}
+  if (typeof background?.withCacheMutation === 'function') {
+    return background.withCacheMutation(operation);
+  }
+  const result = localCacheMutationQueue.then(operation);
+  localCacheMutationQueue = result.catch(() => {});
+  return result;
+}
+
+function cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) {
+  return writeGeneration === cacheWriteGeneration &&
+    (typeof background?.getCacheWriteGeneration !== 'function' ||
+      background.getCacheWriteGeneration() === backgroundWriteGeneration);
+}
+
 async function ensureCurrentCacheSchema() {
   if (!cacheSchemaReady) {
-    cacheSchemaReady = (async () => {
+    cacheSchemaReady = runCacheMutation(async () => {
       const { privacyCacheSchemaVersion } = await browser.storage.local.get('privacyCacheSchemaVersion');
       if (privacyCacheSchemaVersion === CURRENT_CACHE_SCHEMA_VERSION) return;
       await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
       await browser.storage.local.set({ privacyCacheSchemaVersion: CURRENT_CACHE_SCHEMA_VERSION });
-    })().catch(error => {
+    }).catch(error => {
       cacheSchemaReady = null;
       throw error;
     });
@@ -105,6 +125,10 @@ async function getCacheTTL() {
 browser.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === 'local') {
     if (changes.cacheEnabled && changes.cacheEnabled.newValue === false) {
+      cacheWriteGeneration++;
+    }
+    if ((changes.geminiCache && changes.geminiCache.newValue === undefined) ||
+        (changes.lastCheckedHashes && changes.lastCheckedHashes.newValue === undefined)) {
       cacheWriteGeneration++;
     }
     if (changes.cacheRetentionDays) {
@@ -299,54 +323,49 @@ async function getCachedResponse(emailId) {
   try {
     if (!await isCacheEnabled()) return null;
     await ensureCurrentCacheSchema();
-    const cacheTTL = await getCacheTTL();
-    const result = await browser.storage.local.get('geminiCache');
-    const cache = result.geminiCache || {};
-    
-    if (cache[emailId]) {
-      // Try to decrypt the cached data
-      let cacheEntry;
-      if (typeof cache[emailId] === 'string') {
-        // Data is encrypted
-        try {
-          cacheEntry = await window.CryptoUtils.decryptCacheData(cache[emailId], emailId);
-        } catch (error) {
-          console.error('Error decrypting cached response');
-          // If decryption fails, remove corrupted entry
+    return await runCacheMutation(async () => {
+      if (!await isCacheEnabled()) return null;
+      const cacheTTL = await getCacheTTL();
+      const result = await browser.storage.local.get('geminiCache');
+      const cache = result.geminiCache || {};
+
+      if (cache[emailId]) {
+        let cacheEntry;
+        if (typeof cache[emailId] === 'string') {
+          try {
+            cacheEntry = await window.CryptoUtils.decryptCacheData(cache[emailId], emailId);
+          } catch (error) {
+            console.error('Error decrypting cached response');
+            // If decryption fails, remove corrupted entry
+            delete cache[emailId];
+            await browser.storage.local.set({ geminiCache: cache });
+            return null;
+          }
+        } else {
+          cacheEntry = cache[emailId];
+        }
+
+        if (typeof cacheEntry.timestamp !== 'number') {
           delete cache[emailId];
           await browser.storage.local.set({ geminiCache: cache });
           return null;
         }
-      } else {
-        // Data is not encrypted (legacy format)
-        cacheEntry = cache[emailId];
+
+        const cacheAge = Date.now() - cacheEntry.timestamp;
+        if (cacheAge > cacheTTL) {
+          delete cache[emailId];
+          await browser.storage.local.set({ geminiCache: cache });
+          return null;
+        }
+
+        return {
+          response: cacheEntry.response,
+          timestamp: cacheEntry.timestamp
+        };
       }
-      
-      // Safety check: ensure timestamp exists
-      if (typeof cacheEntry.timestamp !== 'number') {
-        delete cache[emailId];
-        await browser.storage.local.set({ geminiCache: cache });
-        return null;
-      }
-      
-      const cacheAge = Date.now() - cacheEntry.timestamp;
-      
-      // Check if cache has expired (older than cacheTTL)
-      if (cacheAge > cacheTTL) {
-        // Cache expired, remove it and return null
-        delete cache[emailId];
-        await browser.storage.local.set({ geminiCache: cache });
-        return null;
-      }
-      
-      return {
-        response: cacheEntry.response,
-        timestamp: cacheEntry.timestamp,
-        customPrompt: cacheEntry.customPrompt || ''
-      };
-    }
-    
-    return null;
+
+      return null;
+    });
   } catch (error) {
     console.error('Error getting cached response');
     return null;
@@ -373,119 +392,119 @@ async function getLastCheckedHash(tabId, apiEndpoint) {
 }
 
 // Save the last checked content hash for a tab
-async function saveLastCheckedHash(tabId, cacheId, apiEndpoint, writeGeneration = cacheWriteGeneration) {
+async function saveLastCheckedHash(
+  tabId, cacheId, apiEndpoint, writeGeneration = cacheWriteGeneration,
+  backgroundWriteGeneration, background
+) {
   try {
-    if (writeGeneration !== cacheWriteGeneration || !await isCacheEnabled()) return;
-    const result = await browser.storage.local.get('lastCheckedHashes');
-    const hashes = result.lastCheckedHashes || {};
+    if (!cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) ||
+        !await isCacheEnabled()) return;
+    await runCacheMutation(async () => {
+      if (!cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) ||
+          !await isCacheEnabled()) return;
+      const result = await browser.storage.local.get('lastCheckedHashes');
+      const hashes = result.lastCheckedHashes || {};
     
-    // Store with timestamp for proper cleanup
-    hashes[tabId] = {
-      hash: cacheId,
-      apiEndpoint,
-      version: 1,
-      timestamp: Date.now()
-    };
+      hashes[tabId] = {
+        hash: cacheId,
+        apiEndpoint,
+        version: 1,
+        timestamp: Date.now()
+      };
     
-    // Limit to last 20 tabs to prevent storage bloat
-    const keys = Object.keys(hashes);
-    if (keys.length > 20) {
-      // Find and remove the oldest entry by timestamp
-      let oldestKey = keys[0];
-      let oldestTime = typeof hashes[oldestKey] === 'object' ? 
-        (hashes[oldestKey].timestamp || 0) : 0;
+      const keys = Object.keys(hashes);
+      if (keys.length > 20) {
+        let oldestKey = keys[0];
+        let oldestTime = typeof hashes[oldestKey] === 'object'
+          ? (hashes[oldestKey].timestamp || 0) : 0;
       
-      for (const key of keys) {
-        const entry = hashes[key];
-        const entryTime = typeof entry === 'object' ? 
-          (entry.timestamp || 0) : 0;
-        if (entryTime < oldestTime) {
-          oldestTime = entryTime;
-          oldestKey = key;
+        for (const key of keys) {
+          const entry = hashes[key];
+          const entryTime = typeof entry === 'object' ? (entry.timestamp || 0) : 0;
+          if (entryTime < oldestTime) {
+            oldestTime = entryTime;
+            oldestKey = key;
+          }
         }
+        delete hashes[oldestKey];
       }
-      
-      delete hashes[oldestKey];
-    }
     
-    if (writeGeneration === cacheWriteGeneration && await isCacheEnabled()) {
-      await browser.storage.local.set({ lastCheckedHashes: hashes });
-    }
+      if (cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) &&
+          await isCacheEnabled()) {
+        await browser.storage.local.set({ lastCheckedHashes: hashes });
+      }
+    });
   } catch (error) {
     console.error('Error saving last checked hash');
   }
 }
 
 // Save response to cache
-async function saveCachedResponse(emailId, response, writeGeneration) {
+async function saveCachedResponse(
+  emailId, response, writeGeneration, backgroundWriteGeneration, background
+) {
   try {
-    if (writeGeneration !== cacheWriteGeneration || !await isCacheEnabled()) return;
+    if (!cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) ||
+        !await isCacheEnabled()) return;
     await ensureCurrentCacheSchema();
-    const cacheTTL = await getCacheTTL();
-    const result = await browser.storage.local.get('geminiCache');
-    const cache = result.geminiCache || {};
+    await runCacheMutation(async () => {
+      if (!cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) ||
+          !await isCacheEnabled()) return;
+      const cacheTTL = await getCacheTTL();
+      const result = await browser.storage.local.get('geminiCache');
+      const cache = result.geminiCache || {};
     
-    // Remove expired entries (older than cacheTTL)
-    await cleanupExpiredCache(cache, cacheTTL);
+      await cleanupExpiredCache(cache, cacheTTL);
     
-    // Prepare the cache entry
-    const cacheEntry = {
-      response: response,
-      timestamp: Date.now()
-    };
+      const cacheEntry = {
+        response: response,
+        timestamp: Date.now()
+      };
     
-    // Encrypt the cache entry using emailId as key
-    const encryptedEntry = await window.CryptoUtils.encryptCacheData(cacheEntry, emailId);
+      const encryptedEntry = await window.CryptoUtils.encryptCacheData(cacheEntry, emailId);
     
-    // Store the encrypted response
-    cache[emailId] = encryptedEntry;
+      cache[emailId] = encryptedEntry;
     
-    // Limit cache size to prevent storage issues (keep last 50 entries)
-    const cacheKeys = Object.keys(cache);
-    if (cacheKeys.length > 50) {
-      // Find and remove the oldest entry
-      // Note: This requires decrypting entries to check timestamps
-      // Trade-off: Performance vs. simplicity. Cache limit is 50 so this is infrequent.
-      // Alternative would be to store timestamps separately, but adds complexity.
-      let oldestKey = null;
-      let oldestTime = Date.now();
+      // Limit cache size to prevent storage issues (keep last 50 entries)
+      const cacheKeys = Object.keys(cache);
+      if (cacheKeys.length > 50) {
+        let oldestKey = null;
+        let oldestTime = Date.now();
       
-      for (const key of cacheKeys) {
-        try {
-          let timestamp;
-          if (typeof cache[key] === 'string') {
-            // Encrypted entry
-            const decrypted = await window.CryptoUtils.decryptCacheData(cache[key], key);
-            timestamp = decrypted.timestamp;
-          } else if (cache[key] && typeof cache[key].timestamp === 'number') {
-            // Unencrypted legacy entry
-            timestamp = cache[key].timestamp;
-          } else {
-            // Invalid entry - mark for deletion
-            timestamp = 0;
-          }
-          
-          if (timestamp < oldestTime) {
-            oldestTime = timestamp;
-            oldestKey = key;
-          }
-        } catch (error) {
-          console.error('Error checking cache entry age');
-          // If we can't decrypt, consider it for removal
-          if (oldestKey === null) {
-            oldestKey = key;
+        for (const key of cacheKeys) {
+          try {
+            let timestamp;
+            if (typeof cache[key] === 'string') {
+              const decrypted = await window.CryptoUtils.decryptCacheData(cache[key], key);
+              timestamp = decrypted.timestamp;
+            } else if (cache[key] && typeof cache[key].timestamp === 'number') {
+              timestamp = cache[key].timestamp;
+            } else {
+              timestamp = 0;
+            }
+
+            if (timestamp < oldestTime) {
+              oldestTime = timestamp;
+              oldestKey = key;
+            }
+          } catch (error) {
+            console.error('Error checking cache entry age');
+            if (oldestKey === null) {
+              oldestKey = key;
+            }
           }
         }
-      }
       
-      if (oldestKey) {
-        delete cache[oldestKey];
+        if (oldestKey) {
+          delete cache[oldestKey];
+        }
       }
-    }
     
-    if (writeGeneration === cacheWriteGeneration && await isCacheEnabled()) {
-      await browser.storage.local.set({ geminiCache: cache });
-    }
+      if (cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) &&
+          await isCacheEnabled()) {
+        await browser.storage.local.set({ geminiCache: cache });
+      }
+    });
   } catch (error) {
     console.error('Error saving cached response');
   }
@@ -856,8 +875,9 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     );
     const { cacheId, prompt } = requestIdentity;
     const shouldCache = await isCacheEnabled();
-    const writeGeneration = cacheWriteGeneration;
     if (shouldCache) await ensureCurrentCacheSchema();
+    const writeGeneration = cacheWriteGeneration;
+    const backgroundWriteGeneration = background.getCacheWriteGeneration?.();
     
     // Check if content has changed since last check for this tab
     const lastCheckedHash = shouldCache
@@ -870,8 +890,10 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
       let cachedData = await getCachedResponse(cacheId);
       if (cachedData) {
         // Display cached results for exact same content with saved prompt
-        await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint, writeGeneration);
-        displayResults(cachedData.response, true, false, cachedData.customPrompt);
+        await saveLastCheckedHash(
+          currentTab.id, cacheId, apiEndpoint, writeGeneration, backgroundWriteGeneration, background
+        );
+        displayResults(cachedData.response, true, false, customPrompt);
         return;
       }
       
@@ -880,7 +902,7 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
         cachedData = await getCachedResponse(lastCheckedHash);
         if (cachedData) {
           // Display old cached results with indicator that content changed, with saved prompt
-          displayResults(cachedData.response, true, true, cachedData.customPrompt);
+          displayResults(cachedData.response, true, true, customPrompt);
           return;
         }
       }
@@ -905,10 +927,15 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
       prompt, apiKey, apiEndpoint, background.GeminiApi
     );
     
-    await saveCachedResponse(cacheId, analysis, writeGeneration);
+    await saveCachedResponse(
+      cacheId, analysis, writeGeneration, backgroundWriteGeneration, background
+    );
     
-    if (writeGeneration === cacheWriteGeneration && await isCacheEnabled()) {
-      await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
+    if (cacheWriteIsCurrent(writeGeneration, backgroundWriteGeneration, background) &&
+        await isCacheEnabled()) {
+      await saveLastCheckedHash(
+        currentTab.id, cacheId, apiEndpoint, writeGeneration, backgroundWriteGeneration, background
+      );
     }
     
     // Display results
@@ -931,7 +958,7 @@ async function checkForCachedResults() {
       document.getElementById('prompt-section').style.display = 'block';
       return false;
     }
-    const { apiEndpoint } = modelContext;
+    const { apiEndpoint, background } = modelContext;
     // Get current compose tab
     currentTab = await getCurrentComposeTab();
     
@@ -952,6 +979,8 @@ async function checkForCachedResults() {
       return false;
     }
     await ensureCurrentCacheSchema();
+    const writeGeneration = cacheWriteGeneration;
+    const backgroundWriteGeneration = background.getCacheWriteGeneration?.();
     
     // Check if content has changed since last check for this tab
     const lastCheckedHash = await getLastCheckedHash(currentTab.id, apiEndpoint);
@@ -961,8 +990,10 @@ async function checkForCachedResults() {
     let cachedData = await getCachedResponse(cacheId);
     if (cachedData) {
       // Display cached results for exact same content with saved prompt
-      await saveLastCheckedHash(currentTab.id, cacheId, apiEndpoint);
-      displayResults(cachedData.response, true, false, cachedData.customPrompt);
+      await saveLastCheckedHash(
+        currentTab.id, cacheId, apiEndpoint, writeGeneration, backgroundWriteGeneration, background
+      );
+      displayResults(cachedData.response, true, false, customPrompt);
       return true;
     }
     
@@ -971,7 +1002,7 @@ async function checkForCachedResults() {
       cachedData = await getCachedResponse(lastCheckedHash);
       if (cachedData) {
         // Display old cached results with indicator that content changed, with saved prompt
-        displayResults(cachedData.response, true, true, cachedData.customPrompt);
+        displayResults(cachedData.response, true, true, customPrompt);
         return true;
       }
     }

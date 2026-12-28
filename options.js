@@ -276,6 +276,9 @@ async function saveSettings() {
     // Encrypt sensitive data
     const encryptedApiKey = await window.CryptoUtils.encryptSettings(apiKey);
     const encryptedCustomPromptTemplates = await window.CryptoUtils.encryptSettings(customPromptTemplates);
+    const background = updatedPrivacySettings.cacheEnabled
+      ? null : await browser.runtime.getBackgroundPage();
+    background?.invalidateCacheWrites?.();
     
     await browser.storage.local.set({ 
       geminiApiKeyEncrypted: encryptedApiKey,
@@ -285,7 +288,9 @@ async function saveSettings() {
       ...updatedPrivacySettings
     });
     if (!updatedPrivacySettings.cacheEnabled) {
-      await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+      await background.withCacheMutation(() =>
+        browser.storage.local.remove(['geminiCache', 'lastCheckedHashes'])
+      );
     }
     
     // Remove legacy unencrypted fields after successful save
@@ -359,7 +364,11 @@ async function clearCache() {
   }
   
   try {
-    await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+    const background = await browser.runtime.getBackgroundPage();
+    background.invalidateCacheWrites();
+    await background.withCacheMutation(() =>
+      browser.storage.local.remove(['geminiCache', 'lastCheckedHashes'])
+    );
     showStatus(browser.i18n.getMessage('successCacheCleared'), 'success');
   } catch (error) {
     console.error('Error clearing cache');
