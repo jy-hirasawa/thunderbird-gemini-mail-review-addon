@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - master
+      - develop
   pull_request:
     branches:
       - main
       - master
+      - develop
   workflow_dispatch:
 
 permissions:
@@ -85,7 +87,7 @@ jobs:
           retention-days: 90
       
   release:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success'
     needs: build
     runs-on: ubuntu-latest
     permissions:
