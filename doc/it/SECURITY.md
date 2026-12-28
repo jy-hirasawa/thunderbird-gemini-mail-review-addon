@@ -281,4 +281,8 @@ Se scopri una vulnerabilità di sicurezza in questo componente aggiuntivo, segna
 
 ## Trattamento dei dati dell'API Gemini di Google
 
-I [termini dell'API Gemini di Google](https://ai.google.dev/gemini-api/terms) distinguono l'utilizzo gratuito dai servizi a pagamento. La categoria applicabile dipende, tra l'altro, dal progetto Cloud e dal relativo stato di fatturazione; i termini descrivono trattamenti diversi per prompt e risposte. Prima di inviare contenuti e-mail, consulta i termini aggiornati e la configurazione del tuo account. Questa estensione non può determinare né garantire il trattamento applicabile al tuo account.
+Secondo i [termini dell'API Gemini](https://ai.google.dev/gemini-api/terms), Google può usare contenuti e risposte dei servizi gratuiti per migliorare i propri prodotti e revisori umani possono esaminarli. Non inviare informazioni personali, riservate o sensibili ai servizi gratuiti.
+
+Secondo i termini dei servizi a pagamento Google non usa prompt e risposte per migliorare i prodotti, ma può registrarli per un periodo limitato per prevenire abusi, garantire la sicurezza e soddisfare obblighi legali o normativi di divulgazione. L'adesione separata alla [condivisione dei dati o al Contributor Tier](https://aistudio.google.com/docs/logs-policy) può consentire il miglioramento dei prodotti secondo i termini dei servizi gratuiti. Il pagamento non significa assenza di conservazione né autorizzazione incondizionata a inviare informazioni riservate.
+
+Termini e trattamento dei dati possono variare in base a regione, contratto e configurazione della fatturazione; verifica i termini aggiornati e le impostazioni del tuo account. L'estensione non può determinare né garantire il trattamento dei dati da parte di Google. La mascheratura e l'esclusione delle citazioni non garantiscono la rimozione completa delle informazioni personali o riservate.

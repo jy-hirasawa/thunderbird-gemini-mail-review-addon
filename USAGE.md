@@ -211,7 +211,7 @@ The AI analysis typically includes:
 - **What's Not Sent in the request body**: Attachments and the API key. The key is sent separately in the HTTPS request header.
 - **Data Storage**: The API key and cache are stored in the Thunderbird profile; profile access remains a risk.
 - **Data Transmission**: Requests are sent over HTTPS to Google's Gemini API.
-- **Data Handling**: Google’s terms differ between unpaid and paid Gemini API usage. Review the [Gemini API terms](https://ai.google.dev/gemini-api/terms) and [Privacy Policy](https://policies.google.com/privacy) for your account and billing status.
+- **Data Handling**: Under the [Gemini API terms](https://ai.google.dev/gemini-api/terms), Google may use unpaid-service inputs and responses to improve its products, and human reviewers may examine them. Do not send personal, confidential, or sensitive information to unpaid services. Under the paid-service terms, Google does not use prompts or responses for product improvement, but may log them for a limited time for abuse prevention, security, and legally required disclosures. Opting in separately to [data sharing or the Contributor Tier](https://aistudio.google.com/docs/logs-policy) can permit product improvement under unpaid-service data terms. Paid use does not mean zero retention or unconditional permission to send confidential information. Terms and data handling can vary by region, contract, and billing configuration; check the current terms and your account settings. Masking and quote exclusion do not guarantee complete removal of personal or confidential information.
 
 ## API Usage and Limits
 

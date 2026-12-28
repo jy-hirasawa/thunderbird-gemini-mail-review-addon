@@ -123,7 +123,7 @@ AI 检查：
 ## 隐私声明
 
 此扩展将您的电子邮件内容发送到 Google 的 Gemini API 进行分析。您的电子邮件根据 [Google 隐私政策](https://policies.google.com/privacy)进行处理。
-Google 的 [Gemini API 条款](https://ai.google.dev/gemini-api/terms)根据账户和结算配置区分免费使用与付费服务。请查看当前条款，了解适用于您的数据处理方式。
+根据 [Gemini API 条款](https://ai.google.dev/gemini-api/terms)，Google 可能使用免费服务中的提交内容和生成的回复来改进产品，人工审核人员也可能查看这些内容。请勿向免费服务提交个人、机密或敏感信息。根据付费服务条款，Google 不会使用提示或回复来改进产品，但可能为了防止滥用、保障安全以及履行法律或监管披露义务而在有限时间内记录这些内容。另行选择参加[数据共享或 Contributor Tier](https://aistudio.google.com/docs/logs-policy)可能允许依照免费服务条款使用数据来改进产品。付费并不意味着数据完全不会被保存，也不意味着可以无条件发送机密信息。适用条款和数据处理方式可能因地区、合同条件和结算配置而异；请查看最新条款和账户设置。遮盖和引用排除不能保证完全删除个人或机密信息。
 
 **安全功能**：
 - API 密钥和自定义提示使用 AES-GCM 加密本地存储

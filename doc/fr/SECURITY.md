@@ -281,4 +281,8 @@ Si vous découvrez une vulnérabilité de sécurité dans ce module complémenta
 
 ## Traitement des données par l'API Gemini de Google
 
-Les [conditions de l'API Gemini de Google](https://ai.google.dev/gemini-api/terms) distinguent l'utilisation gratuite des services payants. La catégorie applicable dépend notamment du projet Cloud et de son état de facturation ; les conditions décrivent des traitements différents des prompts et des réponses. Avant d'envoyer le contenu d'un e-mail, consultez les conditions en vigueur et la configuration de votre compte. Ce module ne peut ni déterminer ni garantir le traitement applicable à votre compte.
+Selon les [conditions de l'API Gemini](https://ai.google.dev/gemini-api/terms), Google peut utiliser les contenus et réponses des services gratuits pour améliorer ses produits, et des personnes peuvent les examiner. N'envoyez pas d'informations personnelles, confidentielles ou sensibles aux services gratuits.
+
+Selon les conditions des services payants, Google n'utilise pas les prompts ni les réponses pour améliorer ses produits, mais peut les journaliser pendant une durée limitée pour prévenir les abus, assurer la sécurité et répondre aux obligations légales ou réglementaires de divulgation. Une participation distincte au [partage des données ou au Contributor Tier](https://aistudio.google.com/docs/logs-policy) peut autoriser l'amélioration des produits selon les conditions des services gratuits. Un service payant ne signifie ni absence de conservation ni autorisation inconditionnelle d'envoyer des informations confidentielles.
+
+Les conditions et traitements peuvent varier selon la région, le contrat et la configuration de facturation ; vérifiez les conditions en vigueur et les paramètres de votre compte. Ce module ne peut ni déterminer ni garantir le traitement par Google. Le masquage et l'exclusion des citations ne garantissent pas la suppression complète des informations personnelles ou confidentielles.

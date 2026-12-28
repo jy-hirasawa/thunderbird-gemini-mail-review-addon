@@ -291,4 +291,8 @@ If you discover a security vulnerability in this add-on, please report it by:
 
 ## Google's Gemini API data handling
 
-Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) distinguish unpaid usage from paid services, and the applicable category depends on the Cloud project and billing status. The terms describe different handling of prompts and responses for these categories. Review the current terms and your account configuration before sending email content; this add-on cannot determine or guarantee how Google handles data for your account.
+According to the [Gemini API terms](https://ai.google.dev/gemini-api/terms), Google may use content and responses from unpaid services to improve its products, and human reviewers may examine them. Do not submit personal, confidential, or sensitive information to unpaid services.
+
+Under the paid-service terms, Google does not use prompts or responses to improve its products, but may log them for a limited time for abuse prevention, security, and required legal or regulatory disclosures. Separately, opting in to [data sharing or the Contributor Tier](https://aistudio.google.com/docs/logs-policy) can allow product improvement under unpaid-service data terms. Paid use does not mean zero retention or unconditional permission to send confidential information.
+
+Applicable terms and data handling may vary by region, contractual terms, and billing configuration; check the current terms and your account settings. The add-on cannot determine or guarantee Google's handling of your data. Masking and quote exclusion do not guarantee removal of all personal or confidential information.
