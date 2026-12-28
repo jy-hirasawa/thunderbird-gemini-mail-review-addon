@@ -29,6 +29,9 @@ Les requêtes API autorisent uniquement `https://generativelanguage.googleapis.c
      - Exemple pour la vérification d'e-mails professionnels (japonais) : "以下のメール本文が、取引先・顧客など会社宛てのメールとして、敬語や言い回しが適切か、失礼・不自然・誤解を招く表現がないか、ビジネスメールとして十分にフォーマルかを確認してください。問題点があれば、理由とあわせて修正案を提示してください。"
    - Cliquez sur **Tester la connexion** pour vérifier votre configuration
    - Cliquez sur **Enregistrer les paramètres**
+   - La rétention du cache est de 7 jours par défaut et peut être réglée de 1 à 365 jours.
+   - Dans **Protection de la confidentialité**, le champ « À », les citations reconnues et les sections de signature reconnues sont exclus par défaut. Le masquage des adresses e-mail et des numéros de téléphone est désactivé ; l'aperçu et le cache sont activés. Les options non définies dans les installations existantes utilisent ces valeurs par défaut ; les choix enregistrés sont conservés lors des mises à jour.
+   - Désactiver **Enregistrer les résultats de révision dans le cache** supprime les entrées existantes et les hachages d'onglet.
 
    ![Settings Page](doc/images/settings-page.png)
    *Page de paramètres montrant la configuration de la clé API, les prompts personnalisés et d'autres options*
@@ -51,6 +54,7 @@ Les requêtes API autorisent uniquement `https://generativelanguage.googleapis.c
    ![Template Selection](doc/images/popup-template-selection.png)
    *Fenêtre contextuelle montrant la sélection de modèle et l'éditeur de prompt personnalisé*
    
+     - Avec l'aperçu activé par défaut, examinez le prompt traité exact et le modèle. **Envoyer à Gemini** approuve la requête ; **Annuler** n'envoie aucune requête API. La clé API n'est pas affichée et le prompt approuvé est envoyé sans modification.
    - Attendez l'analyse de l'IA (généralement 2 à 5 secondes)
    
    ![Analyzing](doc/images/popup-analyzing.png)
@@ -76,7 +80,7 @@ Lorsque vous examinez un e-mail que vous avez déjà analysé, vous verrez un in
 *Résultat d'analyse en cache affiché instantanément avec l'indicateur "📦 Showing cached response"*
 
 ### Avertissement de contenu modifié
-Si vous modifiez votre e-mail après l'avoir analysé, la prochaine vérification affichera l'analyse précédente avec un avertissement :
+Si vous modifiez votre e-mail après l'avoir analysé, la vérification suivante n'affiche une ancienne analyse avec un avertissement que si le modèle/point de terminaison, le prompt personnalisé et les paramètres de confidentialité sont inchangés :
 
 ![Content Changed](doc/images/popup-content-changed.png)
 *Analyse précédente affichée avec l'avertissement "⚠️ Email content has changed" et option pour demander une nouvelle analyse*
@@ -85,6 +89,18 @@ Cela vous permet de :
 - Voir rapidement vos retours précédents
 - Décider si vous avez besoin d'une nouvelle analyse pour vos modifications
 - Cliquer sur "Request Again from Gemini" si vous souhaitez une nouvelle analyse du contenu mis à jour
+
+## Confidentialité, aperçu et cache
+
+La requête Gemini contient les instructions de révision de l'extension, le prompt personnalisé sélectionné, le sujet et le corps traité du message. Le champ « À » est omis par défaut ; les adresses reconnues des destinataires sont également retirées du sujet, du corps et du prompt personnalisé. Les citations reconnues dans les réponses/transferts et les sections de signature reconnues sont également supprimées par défaut. Les corps texte et HTML sont convertis en texte. Le masquage des adresses e-mail et des numéros de téléphone probables est désactivé par défaut.
+
+Le filtrage est heuristique : des informations personnelles ou confidentielles peuvent passer et du texte peut être supprimé involontairement. Il ne garantit pas l'anonymisation. Examinez l'aperçu avant approbation et ne vous fiez pas à ces filtres pour les contenus hautement sensibles.
+
+Le cache est activé par défaut et ne stocke que la réponse Gemini chiffrée et l'horodatage, pas directement le corps du message d'origine ni le prompt personnalisé. La réponse peut néanmoins contenir des informations personnelles ou confidentielles. Chaque révision est identifiée par un hachage du prompt traité exact, du point de terminaison du modèle et d'une empreinte de la configuration de confidentialité et des prompts personnalisés ; ce hachage est stocké comme clé du cache. Le chiffrement ne protège donc pas contre une personne ayant accès au profil Thunderbird.
+
+Le cache contient au maximum 50 résultats récents et supprime les entrées expirées selon la période de rétention définie (7 jours par défaut, réglable de 1 à 365 jours). **Effacer toutes les données mises en cache** dans les paramètres supprime les entrées et les hachages d'onglet. Désactiver le cache supprime également ces données ; les requêtes en cours ne peuvent pas les enregistrer à nouveau. Sa réactivation repart d'un cache vide. À la première utilisation du cache après cette mise à jour, les anciennes entrées et les hachages d'onglet sont supprimés une fois, car les anciennes clés utilisaient un autre format de requête. La révision qui déclenche cette migration n'est volontairement pas mise en cache ; relancez-la pour enregistrer son résultat.
+
+Gemini traite le contenu approuvé conformément à la [Politique de confidentialité de Google](https://policies.google.com/privacy). N'utilisez pas l'extension pour des contenus hautement confidentiels si ce traitement n'est pas acceptable.
 
 ## Exemples de cas d'utilisation
 
@@ -189,11 +205,11 @@ L'analyse de l'IA comprend généralement :
 
 ## Confidentialité et sécurité
 
-- **Ce qui est envoyé** : Sujet, destinataires et corps de l'e-mail
-- **Ce qui n'est pas envoyé** : Pièces jointes, votre clé API (sauf à Google)
-- **Stockage des données** : Votre clé API est stockée localement dans Thunderbird
-- **Transmission des données** : Envoyées en toute sécurité via HTTPS à l'API Gemini de Google
-- **Conservation** : Consultez la politique de confidentialité de Google pour savoir comment ils gèrent les données de l'API
+- **Ce qui est envoyé** : Le prompt approuvé avec les instructions de révision, le prompt personnalisé éventuel, le sujet et le corps traité ; le champ « À » est omis par défaut.
+- **Ce qui n'est pas envoyé** : Les pièces jointes et la clé API dans l'aperçu ou le prompt (elle est envoyée séparément dans l'en-tête de la requête).
+- **Stockage local** : La clé API et le cache se trouvent dans le profil Thunderbird. Le cache conserve les réponses chiffrées et les horodatages ; l'accès au profil reste un risque.
+- **Filtres de confidentialité** : La détection des citations/signatures et le masquage facultatif sont heuristiques et peuvent laisser passer des informations ou supprimer du texte.
+- **Transmission** : Via HTTPS à l'API Gemini de Google ; consultez la [Politique de confidentialité de Google](https://policies.google.com/privacy).
 
 ## Utilisation et limites de l'API
 

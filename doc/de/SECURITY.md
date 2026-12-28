@@ -31,25 +31,20 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
    - Legacy-unverschlüsselte Vorlagen werden beim nächsten Speichern automatisch migriert
 
 4. **E-Mail-Cache** (`geminiCache`)
-   - Zwischengespeicherte Analyseergebnisse einschließlich:
-     - E-Mail-Betreff (bereinigt)
-     - E-Mail-Empfänger (bereinigt)
-     - E-Mail-Textinhalt (bereinigt, max. 10.000 Zeichen)
-     - AI-Analyseantwort
-     - Zeitstempel
-     - Verwendeter benutzerdefinierter Prompt
-   - **Jeder Cache-Eintrag wird mit AES-GCM verschlüsselt, wobei die E-Mail-ID als Schlüssel dient** (NEU in v1.1)
-   - E-Mail-ID ist ein SHA-256-Hash des E-Mail-Inhalts (Betreff + Empfänger + Text)
-   - Verschlüsselung stellt sicher, dass zwischengespeicherte Daten an bestimmten E-Mail-Inhalt gebunden sind
+   - Speichert nur die Gemini-Antwort und den Zeitstempel; die Antwort kann personenbezogene oder vertrauliche Informationen enthalten
+   - Speichert weder den ursprünglichen E-Mail-Text noch den benutzerdefinierten Prompt direkt
+   - Jeder Eintrag wird mit AES-GCM verschlüsselt. Der Cache-Schlüssel umfasst Hashes des exakten Anfrage-Prompts, des Endpunkts und eines Konfigurations-Fingerabdrucks (einschließlich Datenschutz- und benutzerdefinierter Prompt-Einstellungen); dieser Schlüssel wird ebenfalls gespeichert und schützt daher nicht vor Personen mit Zugriff auf das Profil
    - Begrenzt auf 50 neueste Einträge
    - Läuft automatisch basierend auf Cache-Aufbewahrungseinstellung ab (Standard: 7 Tage)
-   - Kann manuell über Einstellungen gelöscht werden
+   - Caching ist standardmäßig aktiviert. Deaktivieren löscht vorhandene Einträge und Tab-Hashes; laufende Anfragen können sie danach nicht erneut erstellen
+   - Eine einmalige Schema-Migration löscht ältere Cache-Einträge und Tab-Hashes, da deren Schlüssel ein anderes Anfrageformat verwendeten (`privacyCacheSchemaVersion`)
+   - Kann auch manuell über Einstellungen gelöscht werden
 
 5. **Zuletzt überprüfte Hashes** (`lastCheckedHashes`)
-   - SHA-256-Hashes kürzlich überprüfter E-Mails zur Änderungserkennung
+   - Pro Tab ein Datensatz mit Tab-ID, Cache-/Konfigurations-Hashes, Endpunkt, Zeitstempel und Formatversion zur Änderungserkennung
    - Begrenzt auf 20 neueste Einträge
-   - Speichert nur Hash-Werte, nicht den tatsächlichen Inhalt
-   - Nicht verschlüsselt (bereits gehasht)
+   - Nicht verschlüsselt
+   - Speichert den ursprünglichen Nachrichtentext oder Prompt nicht direkt
 
 6. **Profil-Verschlüsselungs-Salt** (`profileEncryptionSalt`)
    - Zufälliges 16-Byte-Salt zur Schlüsselableitung
@@ -74,17 +69,17 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
    - Salt: Zufälliges 16-Byte-Salt, eindeutig pro Profil
    - Basismaterial: feste Add-on-ID aus dem Manifest (nicht geheim)
 
-2. **E-Mail-spezifischer Schlüssel** (für Cache):
+2. **Anfragespezifischer Schlüssel** (für Cache):
    - Abgeleitet mit PBKDF2 mit SHA-256
    - Iterationen: 10.000 (niedriger für Leistung, dennoch sicher)
    - Salt: Feste Zeichenfolge für Konsistenz
-   - Basismaterial: E-Mail-ID (SHA-256-Hash des E-Mail-Inhalts)
+   - Basismaterial: Anfrage-ID (Hashes des Prompts, Endpunkts und Konfigurations-Fingerabdrucks)
 
 ### Rückwärtskompatibilität
 
 - Erkennt und entschlüsselt automatisch Legacy-unverschlüsselte Daten
 - Migriert beim nächsten Speichern in verschlüsseltes Format
-- Kein Datenverlust während der Migration
+- Verschlüsselte Einstellungsdaten gehen bei der Migration nicht verloren; die separate einmalige Cache-Schema-Migration löscht alte Cache-Einträge und Tab-Hashes.
 
 ## Sicherheitsmaßnahmen
 
@@ -92,7 +87,7 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 
 1. **Verbesserter Datenschutz**
    - API-Schlüssel und benutzerdefinierte Prompts werden nicht mehr im Klartext gespeichert
-   - Zwischengespeicherter E-Mail-Inhalt wird mit E-Mail-spezifischen Schlüsseln verschlüsselt
+   - Zwischengespeicherte Gemini-Antworten und Zeitstempel werden verschlüsselt; der gespeicherte Cache-Schlüssel ermöglicht jedoch die Ableitung des Verschlüsselungsschlüssels
    - Kein Schutz vor Zugriff auf das Profilverzeichnis
 
 2. **Profilspezifische Verschlüsselung**
@@ -100,10 +95,10 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
    - Mit der festen Add-on-ID und dem Salt ist die Entschlüsselung auch in anderen Profilen möglich
    - Dies ist keine Isolation durch einen geheimen Schlüssel
 
-3. **E-Mail-spezifische Cache-Verschlüsselung**
-   - Jede zwischengespeicherte E-Mail wird mit einem aus ihrem Inhalt abgeleiteten Schlüssel verschlüsselt
-   - Selbst wenn jemand auf den Cache zugreift, benötigt er den E-Mail-Inhalt zum Entschlüsseln
-   - Bietet zusätzliche Sicherheitsebene für zwischengespeicherte Daten
+3. **Anfragespezifische Cache-Verschlüsselung**
+   - Jede gespeicherte Antwort wird mit einem aus dem Cache-Schlüssel abgeleiteten Schlüssel verschlüsselt
+   - Der Schlüssel umfasst den Prompt, den Endpunkt und einen Konfigurations-Fingerabdruck und wird als Cache-Schlüssel gespeichert; jeder mit Profilzugriff kann denselben Schlüssel ableiten
+   - Die Verschlüsselung schützt Cache-Daten nicht vor Zugriff auf das Profilverzeichnis
 
 ### Eingabevalidierung und -bereinigung
 
@@ -130,10 +125,9 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 
 ### Cache-Sicherheit
 
-1. **Verschlüsselung** (NEU in v1.1)
-   - Jeder Cache-Eintrag wird mit AES-GCM verschlüsselt, wobei die E-Mail-ID als Schlüssel verwendet wird
-   - E-Mail-ID wird aus E-Mail-Inhalt abgeleitet (SHA-256-Hash)
-   - Bietet inhaltsspezifische Verschlüsselung für zwischengespeicherte Daten
+1. **Verschlüsselung**
+   - Jede Antwort und jeder Zeitstempel wird mit AES-GCM und einem aus Cache-Schlüssel abgeleiteten Schlüssel verschlüsselt
+   - Der Cache-Schlüssel umfasst Prompt, Endpunkt und Konfigurations-Fingerabdruck und wird gespeichert; die Verschlüsselung schützt nicht vor Profilzugriff
 
 2. **Automatisches Ablaufen**
    - Zwischengespeicherte Daten laufen automatisch nach der konfigurierten Aufbewahrungsdauer ab
@@ -148,11 +142,20 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
    - Cache begrenzt auf 50 neueste Einträge
    - Älteste Einträge werden automatisch entfernt, wenn Limit erreicht wird
 
+5. **Cache-Steuerung**
+   - Der Cache ist standardmäßig aktiviert und kann in den Einstellungen deaktiviert werden
+   - Beim Deaktivieren werden vorhandene Cache-Einträge und Tab-Hashes gelöscht; laufende Anfragen können nach der Änderung nichts speichern
+   - Beim erneuten Aktivieren ist der Cache leer
+
 ## Datenschutzüberlegungen
 
 ### Datenübertragung
 
-- E-Mail-Inhalt wird zur Analyse an Google's Gemini API übertragen
+- Der tatsächliche Prompt mit Prüfhinweisen, optionalem benutzerdefiniertem Prompt, Betreff und verarbeitetem E-Mail-Text wird zur Analyse an Google's Gemini API übertragen
+- Das An-Feld wird standardmäßig ausgelassen; erkannte Adressen der Empfänger werden außerdem aus Betreff, Text und benutzerdefiniertem Prompt entfernt. Erkannte zitierte Texte und Signaturabschnitte werden ebenfalls standardmäßig ausgeschlossen.
+- Die Vorschau der API-Anfrage ist standardmäßig aktiviert und zeigt vor der Freigabe den exakten Prompt und das Modell
+- Der API-Schlüssel wird nur im Anfrage-Header gesendet und weder in der Vorschau noch im Cache gespeichert
+- Text- und HTML-Nachrichten werden verarbeitet; die Erkennung von Zitaten/Signaturen und die optionale Maskierung sind heuristisch und können nicht alle persönlichen oder vertraulichen Informationen entfernen. E-Mail- und Telefonnummernmaskierung ist standardmäßig deaktiviert.
 - Daten werden über HTTPS gesendet
 - Unterliegt [Google's Datenschutzrichtlinie](https://policies.google.com/privacy)
 
@@ -160,9 +163,9 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 
 - Alle Daten werden lokal im Thunderbird-Profilverzeichnis gespeichert
 - Keine Daten werden an Dritte übertragen außer an Google's Gemini API
-- **API-Schlüssel und benutzerdefinierte Prompts sind jetzt verschlüsselt** (NEU in v1.1)
-- **Zwischengespeicherte E-Mail-Daten sind jetzt verschlüsselt** (NEU in v1.1)
-- Verschlüsselungsschlüssel werden aus profil- und E-Mail-spezifischen Kennungen abgeleitet
+- **API-Schlüssel und benutzerdefinierte Prompts sind verschlüsselt**
+- **Zwischengespeichert werden nur die Gemini-Antwort und der Zeitstempel**, nicht der ursprüngliche Nachrichtentext oder benutzerdefinierte Prompt
+- Die Antwort kann dennoch personenbezogene oder vertrauliche Informationen enthalten. Sie wird verschlüsselt, aber der gespeicherte Cache-Schlüssel ermöglicht die Ableitung des Verschlüsselungsschlüssels und schützt nicht vor Profilzugriff.
 
 ### Empfehlungen für sensible E-Mails
 
@@ -176,15 +179,19 @@ Für E-Mails mit sensiblen oder vertraulichen Informationen:
    - Setzen Sie die Cache-Aufbewahrung auf 1 Tag für sensible Arbeit
    - Konfigurierbar in Einstellungen → Cache-Aufbewahrungstage
 
-3. **Caching deaktivieren** (Manueller Ansatz)
-   - Cache vor und nach jeder Verwendung löschen
-   - Hinweis: Dies erfordert API-Aufrufe für jede E-Mail-Prüfung
+3. **Caching deaktivieren**
+   - Deaktivieren Sie in den Einstellungen „Prüfergebnisse im Cache speichern“; vorhandene Antworten und Tab-Hashes werden gelöscht
+   - Beim erneuten Aktivieren beginnt der Cache leer
 
-4. **Datenschutzrichtlinie überprüfen**
+4. **Vor dem Senden prüfen**
+   - Lassen Sie die Vorschau der API-Anfrage aktiviert und prüfen Sie deren Inhalt vor der Freigabe
+   - Gehen Sie nicht davon aus, dass automatische Filter alle persönlichen oder vertraulichen Angaben entfernt haben
+
+5. **Datenschutzrichtlinie überprüfen**
    - Verstehen Sie, dass E-Mail-Inhalte an Google's AI-Dienst gesendet werden
    - Überprüfen Sie Google's Datenhandhabungspraktiken
 
-5. **Erwägen Sie, das Add-on nicht zu verwenden**
+6. **Erwägen Sie, das Add-on nicht zu verwenden**
    - Für hochvertrauliche E-Mails erwägen Sie, keine AI-Überprüfung zu verwenden
    - Verlassen Sie sich stattdessen auf manuelle Überprüfung
 
@@ -200,10 +207,9 @@ Wenn Sie eine Sicherheitslücke in diesem Add-on entdecken, melden Sie sie bitte
 
 ### Browser-Speichersicherheit
 
-- **Verschlüsselung ist jetzt implementiert** (NEU in v1.1)
+- **Verschlüsselung**
   - API-Schlüssel und benutzerdefinierte Prompts sind mit AES-GCM verschlüsselt
-  - Zwischengespeicherte E-Mail-Daten sind mit E-Mail-spezifischen Schlüsseln verschlüsselt
-  - Verschlüsselungsschlüssel werden aus Profil- und E-Mail-Kennungen abgeleitet
+  - Zwischengespeicherte Gemini-Antworten und Zeitstempel sind verschlüsselt; der Cache-Schlüssel mit Prompt-, Endpunkt- und Konfigurations-Hashes ist jedoch im Profil gespeichert
 - Allerdings werden Verschlüsselungsschlüssel aus Laufzeitkennungen abgeleitet
   - Jemand mit Zugriff auf Ihr Thunderbird-Profil kann möglicherweise weiterhin auf Daten zugreifen
   - Die Verschlüsselung bietet zusätzlichen Schutz, ist aber keine Ende-zu-Ende-Verschlüsselung
@@ -213,7 +219,7 @@ Wenn Sie eine Sicherheitslücke in diesem Add-on entdecken, melden Sie sie bitte
 
 - **Schlüsselableitung**: Verschlüsselungsschlüssel werden aus Browser-Laufzeit-ID und Salts abgeleitet
   - Nicht so stark wie benutzerdefinierte Passwörter
-  - Schützt nicht vor Zugriff auf das Profilverzeichnis
+  - Schützt nicht vor Personen, die das Profil lesen können
   - Schützt nicht vor entschlossenen Angreifern mit vollem Systemzugriff
 
 - **Kein Master-Passwort**: Im Gegensatz zu einem Passwort-Manager gibt es kein Master-Passwort

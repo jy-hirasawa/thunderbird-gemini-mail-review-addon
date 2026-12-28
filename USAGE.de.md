@@ -29,6 +29,9 @@ API-Anfragen erlauben nur `https://generativelanguage.googleapis.com/v1/models/{
      - Beispiel für Geschäfts-E-Mail-Prüfung (Japanisch): "以下のメール本文が、取引先・顧客など会社宛てのメールとして、敬語や言い回しが適切か、失礼・不自然・誤解を招く表現がないか、ビジネスメールとして十分にフォーマルかを確認してください。問題点があれば、理由とあわせて修正案を提示してください。"
    - Klicken Sie auf **Verbindung testen**, um Ihre Konfiguration zu überprüfen
    - Klicken Sie auf **Einstellungen speichern**
+   - Die Cache-Aufbewahrung beträgt standardmäßig 7 Tage und kann auf 1 bis 365 Tage eingestellt werden.
+   - Unter **Datenschutz** sind standardmäßig das An-Feld, erkannte zitierte Texte und erkannte Signaturabschnitte ausgeschlossen. E-Mail- und Telefonnummernmaskierung ist deaktiviert; Vorschau und Cache sind aktiviert. Fehlende Werte bei bestehenden Installationen verwenden diese Standardwerte, gespeicherte Werte bleiben bei Updates erhalten.
+   - Wenn Sie **Prüfergebnisse im Cache speichern** deaktivieren, werden bestehende Cache-Einträge und Tab-Hashes gelöscht.
 
    ![Settings Page](doc/images/settings-page.png)
    *Einstellungsseite mit API-Schlüssel-Konfiguration, benutzerdefinierten Prompts und anderen Optionen*
@@ -51,6 +54,7 @@ API-Anfragen erlauben nur `https://generativelanguage.googleapis.com/v1/models/{
    ![Template Selection](doc/images/popup-template-selection.png)
    *Popup mit Vorlagenauswahl und benutzerdefiniertem Prompt-Editor*
    
+     - Prüfen Sie bei standardmäßig aktivierter Vorschau den exakten verarbeiteten Prompt und das Modell. **An Gemini senden** genehmigt die Anfrage; **Abbrechen** sendet keine API-Anfrage. Der API-Schlüssel wird nicht angezeigt und der freigegebene Prompt unverändert gesendet.
    - Warten Sie auf die KI-Analyse (normalerweise 2-5 Sekunden)
    
    ![Analyzing](doc/images/popup-analyzing.png)
@@ -76,7 +80,7 @@ Wenn Sie eine E-Mail überprüfen, die Sie bereits analysiert haben, sehen Sie e
 *Zwischengespeichertes Analyseergebnis wird sofort mit "📦 Showing cached response"-Indikator angezeigt*
 
 ### Warnung bei geändertem Inhalt
-Wenn Sie Ihre E-Mail nach der Analyse bearbeiten, zeigt die nächste Überprüfung die vorherige Analyse mit einer Warnung an:
+Wenn Sie Ihre E-Mail nach der Analyse bearbeiten, zeigt die nächste Überprüfung eine vorherige Analyse mit einer Warnung nur dann an, wenn Modell/Endpunkt, benutzerdefinierter Prompt und Datenschutzeinstellungen unverändert sind:
 
 ![Content Changed](doc/images/popup-content-changed.png)
 *Vorherige Analyse mit "⚠️ Email content has changed"-Warnung und Option zur Anforderung einer neuen Analyse*
@@ -85,6 +89,18 @@ Dies ermöglicht Ihnen:
 - Ihr vorheriges Feedback schnell zu sehen
 - Zu entscheiden, ob Sie eine neue Analyse für Ihre Änderungen benötigen
 - Auf "Request Again from Gemini" zu klicken, wenn Sie eine neue Analyse des aktualisierten Inhalts wünschen
+
+## Datenschutz, Vorschau und Cache
+
+Die Gemini-Anfrage enthält die Prüfanweisungen des Add-ons, den ausgewählten benutzerdefinierten Prompt, den Betreff und den verarbeiteten Nachrichtentext. Das An-Feld wird standardmäßig ausgelassen; erkannte Empfängeradressen werden außerdem aus Betreff, Text und benutzerdefiniertem Prompt entfernt. Erkannte zitierte Antwort-/Weiterleitungsabschnitte und Signaturabschnitte werden standardmäßig entfernt. Klartext- und HTML-Nachrichten werden in Text umgewandelt. E-Mail-Adressen und mutmaßliche Telefonnummern werden standardmäßig nicht maskiert.
+
+Die Filterung ist heuristisch: Persönliche oder vertrauliche Informationen können übersehen und Text kann unbeabsichtigt entfernt werden. Sie garantiert keine Anonymisierung. Prüfen Sie die Vorschau vor der Freigabe und verlassen Sie sich bei hochsensiblen Inhalten nicht auf diese Filter.
+
+Der Cache ist standardmäßig aktiviert und speichert nur die verschlüsselte Gemini-Antwort und den Zeitstempel, nicht direkt den ursprünglichen Nachrichtentext oder den benutzerdefinierten Prompt. Die Antwort kann dennoch persönliche oder vertrauliche Informationen enthalten. Jede Prüfung wird anhand eines Hashes des exakten verarbeiteten Prompts, des Modell-Endpunkts und eines Fingerabdrucks der Datenschutz-/Prompt-Konfiguration identifiziert; der Cache speichert diesen Hash als Schlüssel. Die Verschlüsselung schützt daher nicht vor Personen mit Zugriff auf das Thunderbird-Profil.
+
+Der Cache enthält höchstens 50 aktuelle Ergebnisse und löscht abgelaufene Einträge nach der eingestellten Aufbewahrungsdauer (Standard: 7 Tage, einstellbar von 1 bis 365 Tagen). **Alle Cache-Daten löschen** in den Einstellungen entfernt Cache-Einträge und Tab-Hashes. Das Deaktivieren des Caches löscht diese Daten ebenfalls; laufende Anfragen können sie nicht erneut speichern. Bei erneutem Aktivieren ist der Cache leer. Bei der ersten Cache-Nutzung nach diesem Update werden ältere Einträge und Tab-Hashes einmalig gelöscht, da die vorherigen Schlüssel ein anderes Anfrageformat verwendeten. Die Prüfung, bei der diese Migration stattfindet, wird absichtlich nicht zwischengespeichert; führen Sie die Prüfung erneut aus, damit das Ergebnis im Cache gespeichert werden kann.
+
+Gemini verarbeitet die freigegebenen Anfrageinhalte gemäß [Googles Datenschutzrichtlinie](https://policies.google.com/privacy). Verwenden Sie das Add-on nicht für hochvertrauliche Inhalte, wenn diese Verarbeitung nicht akzeptabel ist.
 
 ## Beispiel-Anwendungsfälle
 
@@ -189,11 +205,11 @@ Die KI-Analyse umfasst typischerweise:
 
 ## Datenschutz und Sicherheit
 
-- **Was gesendet wird**: Betreff, Empfänger und E-Mail-Text
-- **Was nicht gesendet wird**: Anhänge, Ihr API-Schlüssel (außer an Google)
-- **Datenspeicherung**: Ihr API-Schlüssel wird lokal in Thunderbird gespeichert
-- **Datenübertragung**: Sicher über HTTPS an die Gemini API von Google gesendet
-- **Aufbewahrung**: Lesen Sie die Datenschutzrichtlinien von Google, um zu erfahren, wie sie API-Daten handhaben
+- **Was gesendet wird**: Der freigegebene Prompt mit Prüfanweisungen, optionalem benutzerdefiniertem Prompt, Betreff und verarbeitetem Nachrichtentext; das An-Feld wird standardmäßig ausgelassen.
+- **Was nicht gesendet wird**: Anhänge und der API-Schlüssel in der Vorschau oder im Prompt (er wird separat im Anfrage-Header gesendet).
+- **Lokale Speicherung**: API-Schlüssel und Cache liegen im Thunderbird-Profil. Der Cache speichert verschlüsselte Antworten und Zeitstempel; Profilzugriff bleibt ein Risiko.
+- **Datenschutzfilter**: Zitat-/Signaturerkennung und optionale Maskierung sind heuristisch und können Informationen übersehen oder Text entfernen.
+- **Übertragung**: Über HTTPS an Googles Gemini API; siehe [Googles Datenschutzrichtlinie](https://policies.google.com/privacy).
 
 ## API-Nutzung und Limits
 

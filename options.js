@@ -41,6 +41,15 @@ const customPrompt1Input = document.getElementById('custom-prompt-1');
 const customPrompt2Input = document.getElementById('custom-prompt-2');
 const customPrompt3Input = document.getElementById('custom-prompt-3');
 const cacheRetentionInput = document.getElementById('cache-retention-days');
+const privacyCheckboxes = {
+  excludeRecipients: document.getElementById('exclude-recipients'),
+  excludeQuotedText: document.getElementById('exclude-quoted-text'),
+  excludeSignature: document.getElementById('exclude-signature'),
+  maskEmailAddresses: document.getElementById('mask-email-addresses'),
+  maskPhoneNumbers: document.getElementById('mask-phone-numbers'),
+  previewBeforeSend: document.getElementById('preview-before-send'),
+  cacheEnabled: document.getElementById('cache-enabled')
+};
 const toggleButton = document.getElementById('toggle-visibility');
 const saveButton = document.getElementById('save');
 const testButton = document.getElementById('test');
@@ -55,6 +64,15 @@ let geminiApi;
 const DEFAULT_CACHE_RETENTION_DAYS = 7;
 const MIN_CACHE_RETENTION_DAYS = 1;
 const MAX_CACHE_RETENTION_DAYS = 365;
+const DEFAULT_PRIVACY_SETTINGS = {
+  excludeRecipients: true,
+  excludeQuotedText: true,
+  excludeSignature: true,
+  maskEmailAddresses: false,
+  maskPhoneNumbers: false,
+  previewBeforeSend: true,
+  cacheEnabled: true
+};
 
 // Sanitize custom prompt to prevent malicious content
 function sanitizeCustomPrompt(prompt) {
@@ -112,7 +130,8 @@ async function loadSettings() {
       customPrompt, // Legacy single prompt for migration
       customPromptTemplates,
       customPromptTemplatesEncrypted,
-      cacheRetentionDays 
+      cacheRetentionDays,
+      ...privacySettings
     } = await browser.storage.local.get([
       'geminiApiKey',
       'geminiApiKeyEncrypted',
@@ -120,7 +139,8 @@ async function loadSettings() {
       'customPrompt',
       'customPromptTemplates',
       'customPromptTemplatesEncrypted',
-      'cacheRetentionDays'
+      'cacheRetentionDays',
+      ...Object.keys(DEFAULT_PRIVACY_SETTINGS)
     ]);
     
     // Try to load encrypted API key first
@@ -183,6 +203,10 @@ async function loadSettings() {
     
     // Set cache retention days to saved value or default
     cacheRetentionInput.value = cacheRetentionDays ?? DEFAULT_CACHE_RETENTION_DAYS;
+    for (const [key, checkbox] of Object.entries(privacyCheckboxes)) {
+      checkbox.checked = typeof privacySettings[key] === 'boolean'
+        ? privacySettings[key] : DEFAULT_PRIVACY_SETTINGS[key];
+    }
     settingsLoaded = true;
     saveButton.disabled = false;
     testButton.disabled = false;
@@ -205,6 +229,9 @@ async function saveSettings() {
   const apiKey = apiKeyInput.value.trim();
   const apiEndpoint = apiEndpointInput.value.trim();
   const cacheRetentionDays = parseInt(cacheRetentionInput.value, 10);
+  const updatedPrivacySettings = Object.fromEntries(
+    Object.entries(privacyCheckboxes).map(([key, checkbox]) => [key, checkbox.checked])
+  );
   
   // Get custom prompt templates
   const customPromptTemplates = {
@@ -249,12 +276,20 @@ async function saveSettings() {
     // Encrypt sensitive data
     const encryptedApiKey = await window.CryptoUtils.encryptSettings(apiKey);
     const encryptedCustomPromptTemplates = await window.CryptoUtils.encryptSettings(customPromptTemplates);
+    const background = await browser.runtime.getBackgroundPage();
+    background?.invalidateCacheWrites?.();
     
-    await browser.storage.local.set({ 
-      geminiApiKeyEncrypted: encryptedApiKey,
-      geminiApiEndpoint: apiEndpoint,
-      customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
-      cacheRetentionDays: cacheRetentionDays
+    await background.withCacheMutation(async () => {
+      await browser.storage.local.set({
+        geminiApiKeyEncrypted: encryptedApiKey,
+        geminiApiEndpoint: apiEndpoint,
+        customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
+        cacheRetentionDays: cacheRetentionDays,
+        ...updatedPrivacySettings
+      });
+      if (!updatedPrivacySettings.cacheEnabled) {
+        await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+      }
     });
     
     // Remove legacy unencrypted fields after successful save
@@ -328,7 +363,11 @@ async function clearCache() {
   }
   
   try {
-    await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+    const background = await browser.runtime.getBackgroundPage();
+    background.invalidateCacheWrites();
+    await background.withCacheMutation(() =>
+      browser.storage.local.remove(['geminiCache', 'lastCheckedHashes'])
+    );
     showStatus(browser.i18n.getMessage('successCacheCleared'), 'success');
   } catch (error) {
     console.error('Error clearing cache');

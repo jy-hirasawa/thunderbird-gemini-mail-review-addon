@@ -31,6 +31,9 @@ API requests accept only `https://generativelanguage.googleapis.com/v1/models/{m
      - Example for business email checking (Japanese): "以下のメール本文が、取引先・顧客など会社宛てのメールとして、敬語や言い回しが適切か、失礼・不自然・誤解を招く表現がないか、ビジネスメールとして十分にフォーマルかを確認してください。問題点があれば、理由とあわせて修正案を提示してください。"
    - Click **Test Connection** to verify your configuration
    - Click **Save Settings**
+   - In **Privacy Protection**, the defaults exclude the To field, recognized quoted text, and recognized signatures; email/phone masking is off, and request preview and caching are on.
+     - Missing settings on existing installations use these defaults. Saving settings preserves the values you choose.
+     - Disabling **Save review results in cache** deletes existing results and tab hashes.
 
    ![Settings Page](doc/images/settings-page.png)
    *Settings page showing API key configuration, custom prompts, and other options*
@@ -53,6 +56,7 @@ API requests accept only `https://generativelanguage.googleapis.com/v1/models/{m
    ![Template Selection](doc/images/popup-template-selection.png)
    *Popup showing template selection and custom prompt editor*
    
+   - With the default preview enabled, inspect the exact processed prompt and model. Choose **Send to Gemini** to approve the request or **Cancel** to make no API request. The API key is never shown in the preview.
    - Wait for the AI analysis (typically 2-5 seconds)
    
    ![Analyzing](doc/images/popup-analyzing.png)
@@ -78,7 +82,7 @@ When you review an email you've already analyzed, you'll see a cached response i
 *Cached analysis result showing instantly with "📦 Showing cached response" indicator*
 
 ### Content Changed Warning
-If you edit your email after analyzing it, the next review will show the previous analysis with a warning:
+If you edit your email after analyzing it without changing the model, custom prompt, or privacy settings, the next review can show the previous analysis with a warning:
 
 ![Content Changed](doc/images/popup-content-changed.png)
 *Previous analysis displayed with "⚠️ Email content has changed" warning and option to request fresh analysis*
@@ -87,6 +91,18 @@ This allows you to:
 - Quickly see your previous feedback
 - Decide if you need a new analysis for your changes
 - Click "Request Again from Gemini" if you want fresh analysis of the updated content
+
+## Privacy Processing and Preview
+
+The request contains the add-on's review instructions, the selected custom prompt, the subject, and the processed body. The To field is omitted by default. Plain-text and HTML bodies are converted to text; recognizable quoted reply/forward sections and signature sections are removed by default. Email-address and likely phone-number masking are optional and off by default.
+
+The preview displays the selected model and the exact prompt that will be sent. Approval sends that prompt unchanged; cancellation sends nothing. A request already in progress is based on the snapshot shown in the preview.
+
+These filters use conservative heuristics and can miss personal or confidential information or remove text unintentionally. They are not a guarantee of anonymization. Review the preview and do not rely on these features for highly sensitive content.
+
+When caching is enabled (default), only the encrypted Gemini response and timestamp are stored, not the original email body or custom prompt. A response can itself contain personal or confidential information. Disabling caching removes existing cache data and tab hashes; turning it on later starts with an empty cache. You can also use **Clear All Cached Data** in Settings. Cache entries expire according to the configured retention period.
+
+The first cache use after this update clears legacy cache entries and tab hashes once because the previous cache keys used a different request format. The operation performing migration does not use or save cache, so a review may need another request before it is cached.
 
 ## Example Use Cases
 

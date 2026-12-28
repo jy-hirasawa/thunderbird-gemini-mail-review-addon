@@ -81,6 +81,18 @@
           Number of days to retain cached analysis results. Default is 7 days.
         </p>
       </div>
+
+      <div class="form-group form-group-column">
+        <label data-i18n="privacySettingsLabel">Privacy protection:</label>
+        <label><input type="checkbox" id="exclude-recipients"> <span data-i18n="excludeRecipientsLabel">Exclude To recipients</span></label>
+        <label><input type="checkbox" id="exclude-quoted-text"> <span data-i18n="excludeQuotedTextLabel">Exclude quoted replies and forwards</span></label>
+        <label><input type="checkbox" id="exclude-signature"> <span data-i18n="excludeSignatureLabel">Exclude email signature</span></label>
+        <label><input type="checkbox" id="mask-email-addresses"> <span data-i18n="maskEmailAddressesLabel">Mask email addresses</span></label>
+        <label><input type="checkbox" id="mask-phone-numbers"> <span data-i18n="maskPhoneNumbersLabel">Mask phone numbers</span></label>
+        <label><input type="checkbox" id="preview-before-send"> <span data-i18n="previewBeforeSendLabel">Preview API request before sending</span></label>
+        <label><input type="checkbox" id="cache-enabled"> <span data-i18n="cacheEnabledLabel">Save review results in cache</span></label>
+        <p class="description" data-i18n="privacyLimitationsDescription">Automatic removal is heuristic and cannot guarantee that all personal or confidential information is removed.</p>
+      </div>
       
       <div class="form-group">
         <label data-i18n="cacheManagementLabel">Cache Management:</label>

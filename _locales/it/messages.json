@@ -244,7 +244,7 @@
     "description": "Label for cache management section"
   },
   "cacheManagementDescription": {
-    "message": "I dati nella cache includono il contenuto delle email e i risultati dell'analisi. Cancella la cache per rimuovere tutti i dati email memorizzati.",
+    "message": "Nella cache vengono salvati solo risultati di revisione crittografati e timestamp; i risultati potrebbero comunque contenere informazioni personali o riservate. Disattivando la cache vengono eliminati i risultati e gli hash delle schede esistenti.",
     "description": "Description for cache management feature"
   },
   "clearCacheButton": {
@@ -268,7 +268,7 @@
     "description": "Label for security notice"
   },
   "aboutDescription3": {
-    "message": "La tua chiave API e la cache delle email sono memorizzate localmente nell'archivio di Thunderbird. La cache include oggetti delle email, destinatari e contenuto del corpo. Per email sensibili, considera di disabilitare la cache o di cancellarla regolarmente utilizzando l'opzione di gestione cache sopra.",
+    "message": "La chiave API viene memorizzata localmente in Thunderbird. Quando la cache è attiva, salva solo risultati di revisione crittografati e timestamp; i risultati potrebbero comunque contenere informazioni personali o riservate. Disattivando la cache vengono eliminati i risultati esistenti.",
     "description": "Third paragraph of about description - security notice"
   },
   "composeActionTitle": {
@@ -319,5 +319,19 @@
   "emailEmptyBody": {
     "message": "(Corpo vuoto)",
     "description": "Placeholder text used in AI prompt when email body is empty"
-  }
+  },
+  "privacySettingsLabel": { "message": "Protezione della privacy:", "description": "Heading for privacy controls" },
+  "excludeRecipientsLabel": { "message": "Escludi i destinatari del campo A", "description": "Privacy setting to omit compose recipients from the request" },
+  "excludeQuotedTextLabel": { "message": "Escludi le citazioni nelle risposte e negli inoltri", "description": "Privacy setting to remove recognized quoted text" },
+  "excludeSignatureLabel": { "message": "Escludi la firma email", "description": "Privacy setting to remove recognized signature text" },
+  "maskEmailAddressesLabel": { "message": "Maschera gli indirizzi email", "description": "Privacy setting to mask email addresses in request content" },
+  "maskPhoneNumbersLabel": { "message": "Maschera i numeri di telefono", "description": "Privacy setting to mask likely phone numbers in request content" },
+  "previewBeforeSendLabel": { "message": "Mostra la richiesta API prima dell'invio", "description": "Privacy setting requiring approval before sending email content to Gemini" },
+  "cacheEnabledLabel": { "message": "Salva i risultati nella cache", "description": "Privacy setting controlling local review-result caching" },
+  "privacyLimitationsDescription": { "message": "Queste euristiche possono non rilevare alcune informazioni o rimuovere contenuti involontariamente. Non garantiscono la rimozione di tutti i dati personali o riservati.", "description": "Limitation of automatic privacy processing" },
+  "previewHeading": { "message": "Controlla la richiesta API", "description": "Heading for the request preview" },
+  "previewModelLabel": { "message": "Modello:", "description": "Label for the model shown in the request preview" },
+  "previewPromptLabel": { "message": "Prompt esatto inviato a Gemini:", "description": "Label for the exact request prompt" },
+  "previewApproveButton": { "message": "Invia a Gemini", "description": "Button to approve sending the previewed request" },
+  "previewCancelButton": { "message": "Annulla", "description": "Button to cancel the previewed request" }
 }

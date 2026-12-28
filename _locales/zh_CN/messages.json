@@ -244,7 +244,7 @@
     "description": "Label for cache management section"
   },
   "cacheManagementDescription": {
-    "message": "缓存数据包括电子邮件内容和分析结果。清除缓存以删除所有存储的电子邮件数据。",
+    "message": "缓存仅保存加密的审阅结果和时间戳；结果仍可能包含个人或机密信息。禁用缓存会删除现有缓存结果和标签页哈希。",
     "description": "Description for cache management feature"
   },
   "clearCacheButton": {
@@ -268,7 +268,7 @@
     "description": "Label for security notice"
   },
   "aboutDescription3": {
-    "message": "您的 API 密钥和电子邮件缓存本地存储在 Thunderbird 的存储中。缓存包括电子邮件主题、收件人和正文内容。对于敏感电子邮件，请考虑禁用缓存或使用上述缓存管理选项定期清除。",
+    "message": "您的 API 密钥本地存储在 Thunderbird 中。启用缓存时仅保存加密的审阅结果和时间戳，但结果仍可能包含个人或机密信息。禁用缓存会删除现有缓存结果。",
     "description": "Third paragraph of about description - security notice"
   },
   "composeActionTitle": {
@@ -319,5 +319,19 @@
   "emailEmptyBody": {
     "message": "（空邮件正文）",
     "description": "Placeholder text used in AI prompt when email body is empty"
-  }
+  },
+  "privacySettingsLabel": { "message": "隐私保护：", "description": "Heading for privacy controls" },
+  "excludeRecipientsLabel": { "message": "从请求中排除“收件人”", "description": "Privacy setting to omit compose recipients from the request" },
+  "excludeQuotedTextLabel": { "message": "排除回复和转发中的引用内容", "description": "Privacy setting to remove recognized quoted text" },
+  "excludeSignatureLabel": { "message": "排除邮件签名", "description": "Privacy setting to remove recognized signature text" },
+  "maskEmailAddressesLabel": { "message": "隐藏电子邮件地址", "description": "Privacy setting to mask email addresses in request content" },
+  "maskPhoneNumbersLabel": { "message": "隐藏电话号码", "description": "Privacy setting to mask likely phone numbers in request content" },
+  "previewBeforeSendLabel": { "message": "发送前预览 API 请求", "description": "Privacy setting requiring approval before sending email content to Gemini" },
+  "cacheEnabledLabel": { "message": "缓存审阅结果", "description": "Privacy setting controlling local review-result caching" },
+  "privacyLimitationsDescription": { "message": "这些启发式规则可能漏掉信息或意外删除内容，无法保证移除所有个人信息或机密信息。", "description": "Limitation of automatic privacy processing" },
+  "previewHeading": { "message": "确认 API 请求", "description": "Heading for the request preview" },
+  "previewModelLabel": { "message": "模型：", "description": "Label for the model shown in the request preview" },
+  "previewPromptLabel": { "message": "将发送给 Gemini 的确切提示：", "description": "Label for the exact request prompt" },
+  "previewApproveButton": { "message": "发送到 Gemini", "description": "Button to approve sending the previewed request" },
+  "previewCancelButton": { "message": "取消", "description": "Button to cancel the previewed request" }
 }
