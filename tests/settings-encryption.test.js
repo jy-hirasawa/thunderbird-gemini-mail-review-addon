@@ -126,6 +126,8 @@ test('existing salt and ciphertext remain compatible during concurrent encryptio
   const env = await setup({ profileEncryptionSalt: salt });
   const first = env.cryptoWindow();
   const second = env.cryptoWindow();
+  const legacyCiphertext = '3iGfcqHUcNSbMU+Py3khDG7p++A79ejhu1gByeZIIQzNhNfauYuTxkEJ+SoCIfqqNvCMgxoW';
+  assert.equal(await first.decryptSettings(legacyCiphertext), 'legacy encrypted fixture');
   const old = await first.encryptSettings('existing');
   const [oldValue, fresh] = await Promise.all([
     second.decryptSettings(old), first.encryptSettings('new')
@@ -134,6 +136,19 @@ test('existing salt and ciphertext remain compatible during concurrent encryptio
   assert.equal(await second.decryptSettings(fresh), 'new');
   assert.equal(env.data.profileEncryptionSalt, salt);
   assert.equal(env.writes.filter(write => 'profileEncryptionSalt' in write).length, 0);
+});
+
+test('overlapping saves from one window run in order with the same salt', async () => {
+  const env = await setup({ geminiApiEndpoint: endpoint });
+  const win = env.optionsWindow();
+  await win.context.loadSettings();
+  win.element('api-key').value = 'first test key';
+  const first = win.context.saveSettings();
+  win.element('api-key').value = 'second test key';
+  const second = win.context.saveSettings();
+  await Promise.all([first, second]);
+  assert.equal(await win.utils.decryptSettings(env.data.geminiApiKeyEncrypted), 'second test key');
+  assert.equal(env.writes.filter(write => 'profileEncryptionSalt' in write).length, 1);
 });
 
 test('legacy settings are removed only after encrypted settings are saved', async () => {
@@ -210,6 +225,40 @@ test('failed salt initialization retries without storing a different salt', asyn
   assert.equal(env.writes.filter(write => 'profileEncryptionSalt' in write).length, 1);
 });
 
+test('a failed settings update preserves prior ciphertext and legacy settings', async () => {
+  const env = await setup({ geminiApiEndpoint: endpoint, geminiApiKey: 'legacy key' });
+  const utils = env.cryptoWindow();
+  const previousKey = await utils.encryptSettings('old key');
+  const previousTemplates = await utils.encryptSettings({ template1: { name: '', content: 'old prompt' } });
+  env.data.geminiApiKeyEncrypted = previousKey;
+  env.data.customPromptTemplatesEncrypted = previousTemplates;
+  const win = env.optionsWindow(utils);
+  await win.context.loadSettings();
+  win.element('api-key').value = 'replacement key';
+  win.element('custom-prompt-1').value = 'replacement prompt';
+  env.failSetsWhen(values => 'geminiApiKeyEncrypted' in values);
+  await win.context.saveSettings();
+  assert.equal(win.element('status').textContent, 'errorSaving');
+  assert.equal(env.data.geminiApiKeyEncrypted, previousKey);
+  assert.equal(env.data.customPromptTemplatesEncrypted, previousTemplates);
+  assert.equal(env.data.geminiApiKey, 'legacy key');
+  assert.equal(env.removed.length, 0);
+});
+
+test('ciphertext that becomes unreadable after loading cannot be overwritten', async () => {
+  const env = await setup({ geminiApiEndpoint: endpoint });
+  const utils = env.cryptoWindow();
+  env.data.geminiApiKeyEncrypted = await utils.encryptSettings('valid key');
+  env.data.customPromptTemplatesEncrypted = await utils.encryptSettings({ template1: { name: '', content: 'prompt' } });
+  const win = env.optionsWindow(utils);
+  await win.context.loadSettings();
+  env.data.customPromptTemplatesEncrypted = 'damaged ciphertext';
+  await win.context.saveSettings();
+  assert.equal(win.element('status').textContent, 'errorSaving');
+  assert.equal(env.data.customPromptTemplatesEncrypted, 'damaged ciphertext');
+  assert.equal(env.removed.length, 0);
+});
+
 test('undecryptable templates block settings saves without falling back to legacy values', async () => {
   const env = await setup({ geminiApiEndpoint: endpoint });
   const utils = env.cryptoWindow();
@@ -223,4 +272,34 @@ test('undecryptable templates block settings saves without falling back to legac
   assert.equal(env.data.customPromptTemplatesEncrypted, 'invalid ciphertext');
   assert.equal(env.data.customPrompt, 'legacy prompt');
   assert.equal(env.removed.length, 0);
+});
+
+test('popup reports undecryptable templates instead of silently using legacy prompts', async () => {
+  const env = await setup({
+    customPromptTemplatesEncrypted: 'invalid ciphertext',
+    customPrompt: 'legacy prompt'
+  });
+  const elements = {};
+  const listeners = {};
+  const document = {
+    getElementById(id) {
+      return elements[id] ||= {
+        style: {}, addEventListener(event, handler) { listeners[`${id}:${event}`] = handler; }
+      };
+    },
+    querySelectorAll: () => [], querySelector: () => null,
+    addEventListener(event, handler) { listeners[event] = handler; }
+  };
+  const context = vm.createContext({
+    browser: env.browser, document, console: silentConsole,
+    window: { CryptoUtils: env.cryptoWindow() }
+  });
+  vm.runInContext(source('popup.js'), context);
+  await listeners.DOMContentLoaded();
+  assert.equal(elements.error.textContent, 'errorEncryptedSettings');
+  assert.equal(elements.error.style.display, 'block');
+  assert.equal(env.data.customPrompt, 'legacy prompt');
+  assert.equal(env.data.customPromptTemplatesEncrypted, 'invalid ciphertext');
+  assert.equal(listeners['analyze:click'], undefined);
+  assert.equal(typeof listeners['open-settings:click'], 'function');
 });
