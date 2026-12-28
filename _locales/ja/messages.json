@@ -331,7 +331,7 @@
   "privacyLimitationsDescription": { "message": "自動処理は情報を見落としたり、意図せず文章を除外したりする場合があります。すべての個人情報・機密情報を除去できる保証はありません。", "description": "Limitation of automatic privacy processing" },
   "previewHeading": { "message": "APIリクエストの確認", "description": "Heading for the request preview" },
   "previewModelLabel": { "message": "モデル:", "description": "Label for the model shown in the request preview" },
-  "previewPromptLabel": { "message": "Geminiに送信するプロンプト:", "description": "Label for the exact request prompt" },
+  "previewPromptLabel": { "message": "Geminiに送信するリクエスト本文（システム指示とレビュー対象データ）:", "description": "Label for the exact request body" },
   "previewApproveButton": { "message": "Geminiに送信", "description": "Button to approve sending the previewed request" },
   "previewCancelButton": { "message": "キャンセル", "description": "Button to cancel the previewed request" }
 }

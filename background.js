@@ -82,7 +82,9 @@ var GeminiApi = {
           'Content-Type': 'application/json',
           'x-goog-api-key': apiKey
         },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        body: JSON.stringify(typeof prompt === 'string'
+          ? { contents: [{ parts: [{ text: prompt }] }] }
+          : prompt),
         signal: controller.signal,
         redirect: 'error',
         credentials: 'omit',

@@ -156,14 +156,16 @@ test('privacy processing excludes recipients, quoted text, and signatures and ma
     to: 'Alice <alice@example.com>',
     body: 'Please call +1 (212) 555-0198 or contact help@example.org.\n-- \nAlice Example\nOn Monday, Alice wrote:\n> old text'
   };
-  const prompt = context.buildGeminiPrompt(message, 'Reply to alice@example.com', {
+  const request = context.buildGeminiPrompt(message, 'Reply to alice@example.com', {
     ...privacyDefaults,
     maskEmailAddresses: true,
     maskPhoneNumbers: true
   });
-  assert.match(prompt, /Body:\nPlease call \[phone number\] or contact \[email address\]\./);
-  assert.doesNotMatch(prompt, /alice@example\.com|old text|Alice Example|\nTo:/);
-  assert.match(prompt, /\[email address\]/);
+  const prompt = JSON.parse(request.contents[0].parts[0].text);
+  assert.match(prompt.email.body, /Please call \[phone number\] or contact \[email address\]\./);
+  assert.doesNotMatch(JSON.stringify(prompt), /alice@example\.com|old text|Alice Example/);
+  assert.equal(Object.hasOwn(prompt.email, 'to'), false);
+  assert.match(prompt.reviewInstructions, /\[recipient removed\]/);
   assert.equal(message.body.includes('old text'), true);
 
   const included = context.buildGeminiPrompt(message, '', {
@@ -172,9 +174,10 @@ test('privacy processing excludes recipients, quoted text, and signatures and ma
     excludeQuotedText: false,
     excludeSignature: false
   });
-  assert.match(included, /To: Alice <alice@example\.com>/);
-  assert.match(included, /> old text/);
-  assert.match(included, /Alice Example/);
+  const includedEmail = JSON.parse(included.contents[0].parts[0].text).email;
+  assert.equal(includedEmail.to, 'Alice <alice@example.com>');
+  assert.match(includedEmail.body, /> old text/);
+  assert.match(includedEmail.body, /Alice Example/);
 });
 
 test('quoted message headers and HTML body content are converted without changing compose data', () => {
@@ -298,11 +301,14 @@ test('HTML extraction excludes structural quotes and signatures independently', 
 
 test('preview renders the exact request and resolves approval or cancellation', async () => {
   const { context, elements } = loadPopup();
+  const request = { systemInstruction: { parts: [{ text: 'instructions' }] }, contents: [
+    { parts: [{ text: '<img src=x onerror=alert(1)>' }] }
+  ] };
   const previewPromise = context.requestPreviewApproval(
-    'Email body with [email address]', 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent'
+    request, 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent'
   );
   assert.equal(elements.get('preview-model').textContent, 'gemini-3.8-flash');
-  assert.equal(elements.get('preview-prompt').textContent, 'Email body with [email address]');
+  assert.equal(elements.get('preview-prompt').textContent, JSON.stringify(request, null, 2));
   assert.equal(elements.get('request-preview').style.display, 'block');
   elements.get('approve-request').listeners.get('click')();
   assert.equal(await previewPromise, true);
@@ -358,7 +364,7 @@ test('email review makes no API request until the displayed prompt is approved',
   approved.elements.get('approve-request').listeners.get('click')();
   await approvedReview;
   assert.equal(calls.length, 1);
-  assert.equal(calls[0][2], previewPrompt);
+  assert.equal(JSON.stringify(calls[0][2], null, 2), previewPrompt);
 
   const cancelled = create();
   const cancelledReview = cancelled.context.analyzeEmail(false, true);
@@ -381,7 +387,7 @@ test('cache disabled skips reads and an in-flight save cannot recreate cache aft
   const started = new Promise(resolve => { encryptionStarted = resolve; });
   const encryption = new Promise(resolve => { finishEncryption = resolve; });
   const active = loadPopup({
-    data: { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 },
+    data: { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 3 },
     cryptoUtils: {
       async encryptCacheData(value) {
         encryptionStarted();
@@ -405,6 +411,7 @@ test('cache schema migration clears legacy entries once', async () => {
   const { context, data } = loadPopup({
     data: {
       cacheEnabled: true,
+      privacyCacheSchemaVersion: 2,
       geminiCache: { legacy: 'encrypted' },
       lastCheckedHashes: { '3': { hash: 'legacy-hash' } }
     }
@@ -412,7 +419,7 @@ test('cache schema migration clears legacy entries once', async () => {
   await context.ensureCurrentCacheSchema();
   assert.equal(data.geminiCache, undefined);
   assert.equal(data.lastCheckedHashes, undefined);
-  assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.equal(data.privacyCacheSchemaVersion, 3);
 
   data.geminiCache = { current: 'new entry' };
   await context.ensureCurrentCacheSchema();
@@ -420,7 +427,7 @@ test('cache schema migration clears legacy entries once', async () => {
 });
 
 test('cache updates from multiple popup windows are serialized and merged', async () => {
-  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 };
+  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 3 };
   const background = loadBackground();
   const runtime = { async getBackgroundPage() { return background; } };
   const cryptoUtils = {
@@ -440,7 +447,7 @@ test('cache updates from multiple popup windows are serialized and merged', asyn
 });
 
 test('clearing cache invalidates a request that was already saving', async () => {
-  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 };
+  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 3 };
   const background = loadBackground();
   let finishEncryption;
   let encryptionStarted;
@@ -593,9 +600,9 @@ test('preview approval sends the captured prompt and model after settings change
 
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], originalEndpoint);
-  assert.equal(calls[0][2], previewPrompt);
-  assert.match(calls[0][2], /\[email address\]/);
-  assert.doesNotMatch(calls[0][2], /alice@example\.org/);
+  assert.equal(JSON.stringify(calls[0][2], null, 2), previewPrompt);
+  assert.match(previewPrompt, /\[email address\]/);
+  assert.doesNotMatch(previewPrompt, /alice@example\.org/);
 });
 
 test('cache hits bypass preview while avoiding a Gemini request', async () => {
@@ -629,7 +636,7 @@ test('cache hits bypass preview while avoiding a Gemini request', async () => {
       geminiApiEndpoint: endpoint,
       previewBeforeSend: true,
       cacheEnabled: true,
-      privacyCacheSchemaVersion: 2
+      privacyCacheSchemaVersion: 3
     },
     runtime: { async getBackgroundPage() { return background; } },
     cryptoUtils
@@ -654,7 +661,7 @@ test('cache hits bypass preview while avoiding a Gemini request', async () => {
 
 test('cache identity and fallback require matching privacy and request configuration', async () => {
   const { context, data } = loadPopup({
-    data: { cacheEnabled: true, privacyCacheSchemaVersion: 2 }
+    data: { cacheEnabled: true, privacyCacheSchemaVersion: 3 }
   });
   const details = { subject: 'Subject', to: [], plainTextBody: 'Draft body' };
   const baseline = await context.buildRequestIdentity(
@@ -685,7 +692,7 @@ test('cache identity and fallback require matching privacy and request configura
 test('cross-window hash reads wait for queued cache removals', async () => {
   const data = {
     cacheEnabled: true,
-    privacyCacheSchemaVersion: 2,
+    privacyCacheSchemaVersion: 3,
     lastCheckedHashes: {
       13: {
         hash: 'cache-id',
@@ -722,7 +729,7 @@ test('cross-window hash reads wait for queued cache removals', async () => {
 });
 
 test('external cache removal invalidates pending writes in every popup window', async () => {
-  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 };
+  const data = { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 3 };
   const background = loadBackground();
   let finishEncryption;
   let encryptionStarted;
@@ -758,7 +765,7 @@ test('external disable or removal invalidates a cache read during decryption', a
   for (const changeKind of ['disable', 'remove']) {
     const data = {
       cacheEnabled: true,
-      privacyCacheSchemaVersion: 2,
+      privacyCacheSchemaVersion: 3,
       geminiCache: { 'cache-id': 'encrypted-entry' }
     };
     const background = loadBackground();
@@ -823,7 +830,7 @@ test('concurrent popup schema migrations cannot erase cache writes', async () =>
     second.context.saveCachedResponse('second', 'second response')
   ]);
 
-  assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.equal(data.privacyCacheSchemaVersion, 3);
   assert.deepEqual(Object.keys(data.geminiCache).sort(), ['first', 'second']);
 });
 
@@ -866,7 +873,7 @@ test('a review that migrates the cache schema defers cache use until the next re
   await popup.context.analyzeEmail(false, true);
 
   assert.equal(requests, 1);
-  assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.equal(data.privacyCacheSchemaVersion, 3);
   assert.deepEqual(data.geminiCache, undefined);
   assert.deepEqual(data.lastCheckedHashes, undefined);
 
@@ -918,7 +925,7 @@ test('schema migration does not recreate cache after an external disable', async
 
   data.cacheEnabled = true;
   await popup.context.ensureCurrentCacheSchema();
-  assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.equal(data.privacyCacheSchemaVersion, 3);
   assert.equal(data.geminiCache, undefined);
   assert.equal(data.lastCheckedHashes, undefined);
 });

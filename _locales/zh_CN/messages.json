@@ -331,7 +331,7 @@
   "privacyLimitationsDescription": { "message": "这些启发式规则可能漏掉信息或意外删除内容，无法保证移除所有个人信息或机密信息。", "description": "Limitation of automatic privacy processing" },
   "previewHeading": { "message": "确认 API 请求", "description": "Heading for the request preview" },
   "previewModelLabel": { "message": "模型：", "description": "Label for the model shown in the request preview" },
-  "previewPromptLabel": { "message": "将发送给 Gemini 的确切提示：", "description": "Label for the exact request prompt" },
+  "previewPromptLabel": { "message": "Gemini 请求正文（系统指令和待审阅数据）：", "description": "Label for the exact request body" },
   "previewApproveButton": { "message": "发送到 Gemini", "description": "Button to approve sending the previewed request" },
   "previewCancelButton": { "message": "取消", "description": "Button to cancel the previewed request" }
 }
