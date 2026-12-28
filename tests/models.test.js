@@ -111,4 +111,11 @@ test('options synchronize model and endpoint and use it in the connection test',
   element('api-endpoint').value = defaultEndpoint;
   element('api-endpoint').listeners.input();
   assert.equal(element('gemini-model').value, 'gemini-3.5-flash-lite');
+  background.modelMigration = Promise.resolve(false);
+  element('save').disabled = true;
+  element('test').disabled = true;
+  await context.loadSettings();
+  assert.equal(element('save').disabled, true);
+  assert.equal(element('test').disabled, true);
+  assert.equal(element('status').textContent, 'errorModelMigration');
 });

@@ -12,14 +12,16 @@ var GeminiModels = {
 var modelMigration = (async () => {
   try {
     const settings = await browser.storage.local.get(['geminiApiEndpoint', 'geminiModelMigrationV1']);
-    if (settings.geminiModelMigrationV1 === true) return;
+    if (settings.geminiModelMigrationV1 === true) return true;
     const update = { geminiModelMigrationV1: true };
     if (settings.geminiApiEndpoint === GeminiModels.endpoint('gemini-2.5-flash')) {
       update.geminiApiEndpoint = GeminiModels.endpoint(GeminiModels.defaultId);
     }
     await browser.storage.local.set(update);
+    return true;
   } catch (error) {
     console.error('Error migrating model settings:', error);
+    return false;
   }
 })();
 

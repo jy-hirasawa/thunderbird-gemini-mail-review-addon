@@ -41,6 +41,7 @@
   },
   "modelLabel": { "message": "モデル:", "description": "Label for model selection" },
   "modelCustom": { "message": "カスタムエンドポイント", "description": "Custom endpoint selection" },
+  "errorModelMigration": { "message": "設定の移行に失敗しました。設定を保存する前に Thunderbird を再起動して再試行してください。", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API エンドポイント:",
     "description": "Label for API endpoint input"

@@ -78,7 +78,7 @@ The manifest grants cross-origin requests only to `generativelanguage.googleapis
 Choose a model in settings, or enter a custom endpoint using an available model ID from Google's [Gemini API model catalog](https://ai.google.dev/gemini-api/docs/models). Changing the model updates the endpoint; editing the endpoint updates the selection.
 
 Users can configure the endpoint in the options page. If no custom endpoint is set, the default (gemini-3.5-flash-lite) is used automatically.
-On startup, the exact old default endpoint (`gemini-2.5-flash`) is migrated once, together with a migration marker in one storage write. Custom endpoints and other settings are preserved; a failed write is retried on the next startup.
+On startup, the exact old default endpoint (`gemini-2.5-flash`) is migrated once, together with a migration marker in one storage write. Custom endpoints and other settings are preserved; a failed write is retried on the next startup. Settings cannot be saved until the migration succeeds.
 
 To add or change a model, verify its ID and API support in Google's catalog, then update `GeminiModels.ids` in `background.js`. Update `defaultId` if the default changes, and add a separate versioned migration for any future default change; do not reuse the existing marker.
 

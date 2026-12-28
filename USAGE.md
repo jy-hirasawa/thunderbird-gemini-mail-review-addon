@@ -15,6 +15,7 @@ English | [日本語](USAGE.ja.md) | [Deutsch](USAGE.de.md) | [Français](USAGE.
      - Default: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
      - For another model, use an available model ID from Google's [Gemini API model catalog](https://ai.google.dev/gemini-api/docs/models).
      - The old default `gemini-2.5-flash` endpoint is migrated once on update; custom endpoints and other settings are preserved.
+     - If migration fails, restart Thunderbird to retry before saving settings.
    - (Optional) Add custom prompt templates to customize how Gemini analyzes your emails
      - You can save up to 3 custom prompt templates with names
      - Each template can have a descriptive name and custom instructions

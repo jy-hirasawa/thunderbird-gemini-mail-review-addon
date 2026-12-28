@@ -100,7 +100,10 @@ function validateApiEndpoint(endpoint) {
 async function loadSettings() {
   try {
     const background = await browser.runtime.getBackgroundPage();
-    await background.modelMigration;
+    if (!await background.modelMigration) {
+      showStatus(browser.i18n.getMessage('errorModelMigration'), 'error');
+      return;
+    }
     const models = background.GeminiModels;
     models.ids.forEach(id => {
       const option = document.createElement('option');
@@ -258,7 +261,6 @@ async function saveSettings() {
     await browser.storage.local.set({ 
       geminiApiKeyEncrypted: encryptedApiKey,
       geminiApiEndpoint: apiEndpoint,
-      geminiModelMigrationV1: true,
       customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
       cacheRetentionDays: cacheRetentionDays
     });

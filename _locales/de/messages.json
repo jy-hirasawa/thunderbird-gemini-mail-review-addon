@@ -41,6 +41,7 @@
   },
   "modelLabel": { "message": "Modell:", "description": "Label for model selection" },
   "modelCustom": { "message": "Benutzerdefinierter Endpunkt", "description": "Custom endpoint selection" },
+  "errorModelMigration": { "message": "Die Migration der Einstellungen ist fehlgeschlagen. Starten Sie Thunderbird erneut, bevor Sie die Einstellungen speichern.", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API-Endpunkt:",
     "description": "Label for API endpoint input"

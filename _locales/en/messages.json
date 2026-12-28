@@ -41,6 +41,7 @@
   },
   "modelLabel": { "message": "Model:", "description": "Label for model selection" },
   "modelCustom": { "message": "Custom endpoint", "description": "Custom endpoint selection" },
+  "errorModelMigration": { "message": "Settings migration failed. Restart Thunderbird to retry before saving settings.", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API Endpoint:",
     "description": "Label for API endpoint input"
