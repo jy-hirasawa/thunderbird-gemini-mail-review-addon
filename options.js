@@ -303,10 +303,7 @@ async function testConnection() {
     await geminiApi.request(apiEndpoint, apiKey, 'Reply with OK.');
     showStatus(browser.i18n.getMessage('successTestConnection'), 'success');
   } catch (error) {
-    const message = /^(errorApi|errorEndpoint)[A-Z]/.test(error?.message || '')
-      ? browser.i18n.getMessage(error.message)
-      : browser.i18n.getMessage('errorApiRequestFailed');
-    showStatus(message, 'error');
+    showStatus(browser.i18n.getMessage(geminiApi.messageId(error)), 'error');
   } finally {
     testButton.disabled = false;
     testButton.textContent = browser.i18n.getMessage('testButton');

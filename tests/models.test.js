@@ -183,7 +183,9 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
           modelMigration: Promise.resolve(migrationSucceeded),
           GeminiModels: { defaultId: 'gemini-3.5-flash-lite', endpoint },
           GeminiApi: {
-            validateEndpoint: () => ({ valid: true }),
+            validateEndpoint: url => url === selectedEndpoint
+              ? { valid: true, url } : { valid: false, error: 'errorEndpointQuery' },
+            messageId: error => error.message === 'errorApiTimeout' ? error.message : 'errorApiRequestFailed',
             async request(url) {
               requestedEndpoint = url;
                 if (failRequest) throw new Error('errorApiTimeout');
@@ -198,13 +200,16 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   const elements = {};
   const element = id => elements[id] ||= {
     value: '', textContent: '', style: { display: '' },
-    addEventListener() {}, classList: { add() {}, remove() {} }
+    listeners: {},
+    addEventListener(event, handler) { this.listeners[event] = handler; },
+    classList: { add() {}, remove() {} }
   };
+  const documentListeners = {};
   const document = {
     getElementById: element,
     querySelectorAll: () => [],
     querySelector: () => null,
-    addEventListener() {}
+    addEventListener(event, handler) { documentListeners[event] = handler; }
   };
   const displayed = [];
   const errors = [];
@@ -226,6 +231,8 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   vm.runInContext(source('popup.js'), context);
   context.getCurrentComposeTab = async () => ({ id: 42 });
   context.getComposeDetails = async () => ({ subject: 'subject', to: 'to', plainTextBody: 'body' });
+  const displayResults = context.displayResults;
+  const checkForCachedResults = context.checkForCachedResults;
   context.displayResults = (...args) => displayed.push(args);
   const displayError = context.displayError;
   context.displayError = message => {
@@ -258,9 +265,52 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   failRequest = false;
   await context.analyzeEmail(true);
   assert.equal(displayed.at(-1)[0], 'review');
+  context.localizeUI = () => {};
+  context.loadCustomPromptTemplates = async () => {};
+  context.updateTemplateSelectorOptions = async () => {};
+  context.handleTemplateChange = () => {};
+  context.checkForCachedResults = async () => false;
+  context.displayResults = displayResults;
+  await documentListeners.DOMContentLoaded();
+  element('custom-prompt-edit-initial').value = 'saved prompt';
+  delete data.geminiCache[newCacheId];
+  failRequest = true;
+  await element('analyze').listeners.click();
+  assert.equal(element('prompt-section').style.display, 'block');
+  assert.equal(element('custom-prompt-edit-initial').value, 'saved prompt');
+  assert.equal(element('error').style.display, 'block');
+  failRequest = false;
+  await element('analyze').listeners.click();
+  assert.equal(element('error').style.display, 'none');
+  assert.equal(element('results').style.display, 'block');
+  element('custom-prompt-edit').value = 'edited prompt';
+  failRequest = true;
+  await element('re-request').listeners.click();
+  assert.equal(element('results').style.display, 'block');
+  assert.equal(element('custom-prompt-edit').value, 'edited prompt');
+  failRequest = false;
+  await element('re-request').listeners.click();
+  assert.equal(element('error').style.display, 'none');
+  assert.equal(element('custom-prompt-edit').value, 'edited prompt');
+  const invalidEndpoint = `${selectedEndpoint}?key=TEST_SECRET`;
+  data.geminiApiEndpoint = invalidEndpoint;
+  const previousHashes = JSON.stringify(data.lastCheckedHashes);
+  assert.equal(await checkForCachedResults(), false);
+  await context.analyzeEmail(true);
+  assert.equal(data.geminiApiEndpoint, invalidEndpoint);
+  assert.equal(JSON.stringify(data.lastCheckedHashes), previousHashes);
+  assert.equal(requestedEndpoint, selectedEndpoint);
+  data.geminiApiEndpoint = selectedEndpoint;
   migrationSucceeded = false;
+  context.checkForCachedResults = async () => {
+    await context.getActiveApiEndpoint();
+    return false;
+  };
   assert.equal(await context.checkForCachedResults(), false);
   await context.analyzeEmail();
-  assert.deepEqual(errors, ['errorApiTimeout', 'errorModelMigration', 'errorModelMigration']);
+  assert.deepEqual(errors, [
+    'errorApiTimeout', 'errorApiTimeout', 'errorApiTimeout', 'errorEndpointQuery',
+    'errorEndpointQuery', 'errorModelMigration', 'errorModelMigration'
+  ]);
   assert.equal(requestedEndpoint, selectedEndpoint);
 });

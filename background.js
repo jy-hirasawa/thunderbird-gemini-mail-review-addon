@@ -11,19 +11,29 @@ var GeminiModels = {
 
 var GeminiApi = {
   timeoutMs: 30000,
+  errorIds: [
+    'errorEndpointHttps', 'errorEndpointDomain', 'errorEndpointPort', 'errorEndpointCredentials',
+    'errorEndpointQuery', 'errorEndpointPath', 'errorEndpointFormat', 'errorApiAuthentication',
+    'errorApiRateLimit', 'errorApiModelUnavailable', 'errorApiServer', 'errorApiRequestFailed',
+    'errorApiInvalidResponse', 'errorApiEmptyResponse', 'errorApiTimeout', 'errorApiNetwork'
+  ],
+  messageId(error) {
+    return this.errorIds.includes(error?.message) ? error.message : 'errorApiRequestFailed';
+  },
   validateEndpoint(endpoint) {
     try {
+      if (typeof endpoint !== 'string' || /[\\\u0000-\u001f\u007f]/.test(endpoint)) {
+        return { valid: false, error: 'errorEndpointFormat' };
+      }
       const url = new URL(endpoint);
       if (url.protocol !== 'https:') return { valid: false, error: 'errorEndpointHttps' };
       if (url.hostname !== 'generativelanguage.googleapis.com') {
         return { valid: false, error: 'errorEndpointDomain' };
       }
       if (url.port && url.port !== '443') return { valid: false, error: 'errorEndpointPort' };
-      const authorityStart = url.protocol.length + 2;
-      const authorityEnd = url.href.search(/[/?#]/, authorityStart);
-      const authority = url.href.slice(authorityStart, authorityEnd === -1 ? undefined : authorityEnd);
-      const rawAuthority = String(endpoint).trim().split('://', 2)[1]?.split(/[/?#]/, 1)[0] || '';
-      if (authority.includes('@') || rawAuthority.includes('@') || url.username || url.password) {
+      const authority = endpoint.trim().match(/^https:\/\/([^/?#]*)/i);
+      if (!authority) return { valid: false, error: 'errorEndpointFormat' };
+      if (authority[1].includes('@') || url.username || url.password) {
         return { valid: false, error: 'errorEndpointCredentials' };
       }
       if (url.href.includes('?') || url.href.includes('#')) {
@@ -32,7 +42,7 @@ var GeminiApi = {
       if (!/^\/v1\/models\/[A-Za-z0-9._-]+:generateContent$/.test(url.pathname)) {
         return { valid: false, error: 'errorEndpointPath' };
       }
-      return { valid: true };
+      return { valid: true, url: url.href };
     } catch (error) {
       return { valid: false, error: 'errorEndpointFormat' };
     }
@@ -43,7 +53,7 @@ var GeminiApi = {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch(validation.url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -60,6 +70,17 @@ var GeminiApi = {
         if (response.status === 429) throw new Error('errorApiRateLimit');
         if (response.status === 404) throw new Error('errorApiModelUnavailable');
         if (response.status >= 500) throw new Error('errorApiServer');
+        if (response.status === 400) {
+          let details;
+          try {
+            details = JSON.parse(await response.text())?.error?.details;
+          } catch (error) {
+            if (controller.signal.aborted) throw error;
+          }
+          if (Array.isArray(details) && details.some(detail =>
+            detail?.reason === 'API_KEY_INVALID' || detail?.reason === 'API_KEY_EXPIRED'
+          )) throw new Error('errorApiAuthentication');
+        }
         throw new Error('errorApiRequestFailed');
       }
       const responseText = await response.text();
@@ -73,6 +94,8 @@ var GeminiApi = {
       if (data.candidates.length === 0) throw new Error('errorApiEmptyResponse');
       const parts = data.candidates[0]?.content?.parts;
       if (!Array.isArray(parts)) throw new Error('errorApiInvalidResponse');
+      if (parts.some(part => !part || typeof part !== 'object' || Array.isArray(part) ||
+        ('text' in part && typeof part.text !== 'string'))) throw new Error('errorApiInvalidResponse');
       const text = parts
         .map(part => part?.text)
         .filter(part => typeof part === 'string' && part.trim())
@@ -80,8 +103,8 @@ var GeminiApi = {
       if (!text) throw new Error('errorApiEmptyResponse');
       return text;
     } catch (error) {
-      if (error.message && /^errorApi/.test(error.message)) throw error;
       if (controller.signal.aborted) throw new Error('errorApiTimeout');
+      if (this.errorIds.includes(error?.message)) throw new Error(error.message);
       throw new Error('errorApiNetwork');
     } finally {
       clearTimeout(timeout);

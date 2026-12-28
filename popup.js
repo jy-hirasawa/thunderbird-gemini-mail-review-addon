@@ -198,10 +198,16 @@ async function getActiveApiEndpoint() {
     return null;
   }
   const { geminiApiEndpoint } = await browser.storage.local.get('geminiApiEndpoint');
+  const apiEndpoint = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
+    ? geminiApiEndpoint : background.GeminiModels.endpoint(background.GeminiModels.defaultId);
+  const validation = background.GeminiApi.validateEndpoint(apiEndpoint);
+  if (!validation.valid) {
+    displayError(browser.i18n.getMessage(validation.error));
+    return null;
+  }
   return {
     background,
-    apiEndpoint: typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
-      ? geminiApiEndpoint : background.GeminiModels.endpoint(background.GeminiModels.defaultId)
+    apiEndpoint: validation.url
   };
 }
 
@@ -545,6 +551,7 @@ function populateCustomPromptEdit(customPrompt) {
 
 // Display results
 function displayResults(analysis, isFromCache = false, contentChanged = false, savedCustomPrompt = '', showPromptSection = false) {
+  document.getElementById('error').style.display = 'none';
   document.getElementById('loading').style.display = 'none';
   document.getElementById('status').style.display = 'none';
   document.getElementById('results').style.display = 'block';
@@ -715,10 +722,10 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     displayResults(analysis, false, false, customPrompt, forceRefresh);
     
   } catch (error) {
-    const message = /^(errorApi|errorEndpoint)[A-Z]/.test(error?.message || '')
-      ? browser.i18n.getMessage(error.message)
-      : browser.i18n.getMessage('errorApiRequestFailed');
-    displayError(message);
+    const background = await browser.runtime.getBackgroundPage().catch(() => null);
+    displayError(browser.i18n.getMessage(
+      background?.GeminiApi?.messageId(error) || 'errorApiRequestFailed'
+    ));
   }
 }
 
@@ -726,7 +733,10 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
 async function checkForCachedResults() {
   try {
     const modelContext = await getActiveApiEndpoint();
-    if (!modelContext) return false;
+    if (!modelContext) {
+      document.getElementById('prompt-section').style.display = 'block';
+      return false;
+    }
     const { apiEndpoint } = modelContext;
     // Get current compose tab
     currentTab = await getCurrentComposeTab();
@@ -820,6 +830,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Analyze button - for initial prompt section
   document.getElementById('analyze').addEventListener('click', async () => {
     // Hide prompt section and show loading
+    document.getElementById('error').style.display = 'none';
     document.getElementById('prompt-section').style.display = 'none';
     document.getElementById('loading').style.display = 'block';
     document.getElementById('status').style.display = 'block';
@@ -827,11 +838,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Start analysis using initial prompt
     await analyzeEmail(false, true);
+    if (document.getElementById('error').style.display === 'block') {
+      document.getElementById('prompt-section').style.display = 'block';
+    }
   });
   
   // Re-request button - for results section
   document.getElementById('re-request').addEventListener('click', async () => {
     // Hide results and show loading
+    document.getElementById('error').style.display = 'none';
     document.getElementById('results').style.display = 'none';
     document.getElementById('loading').style.display = 'block';
     document.getElementById('status').style.display = 'block';
@@ -839,6 +854,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Force refresh from Gemini using results section prompt
     await analyzeEmail(true, false);
+    if (document.getElementById('error').style.display === 'block') {
+      document.getElementById('results').style.display = 'block';
+    }
   });
   
   // Send anyway button

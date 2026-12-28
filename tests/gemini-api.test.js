@@ -42,6 +42,8 @@ test('endpoint validation only permits the exact HTTPS Gemini generateContent en
     ['https://generativelanguage.googleapis.com:8443/v1/models/test:generateContent', 'errorEndpointPort'],
     ['https://user@generativelanguage.googleapis.com/v1/models/test:generateContent', 'errorEndpointCredentials'],
     ['https://@generativelanguage.googleapis.com/v1/models/test:generateContent', 'errorEndpointCredentials'],
+    ['https://:@generativelanguage.googleapis.com/v1/models/test:generateContent', 'errorEndpointCredentials'],
+    ['https://generativelanguage.googleapis.com\\@evil.test/v1/models/test:generateContent', 'errorEndpointFormat'],
     [`${endpoint}?key=${apiKey}`, 'errorEndpointQuery'],
     [`${endpoint}?`, 'errorEndpointQuery'],
     [`${endpoint}#`, 'errorEndpointQuery'],
@@ -72,6 +74,9 @@ test('shared request sends the API key only in the header and returns validated 
   assert.equal(request.options.cache, 'no-store');
   assert.equal(JSON.parse(request.options.body).contents[0].parts[0].text, 'A test prompt');
   assert.equal(request.url.includes(apiKey), false);
+  const noncanonical = endpoint.replace('generativelanguage.googleapis.com', 'GENERATIVELANGUAGE.GOOGLEAPIS.COM:443');
+  await context.GeminiApi.request(noncanonical, apiKey, 'A test prompt');
+  assert.equal(request.url, endpoint);
 });
 
 test('request failures return fixed error identifiers without response or request contents', async () => {
@@ -103,6 +108,8 @@ test('malformed, empty, and network responses are reported without raw errors', 
   const responses = [
     [{ ok: true, async text() { return 'not json'; } }, 'errorApiInvalidResponse'],
     [{ ok: true, async text() { return '{"candidates":[{}]}'; } }, 'errorApiInvalidResponse'],
+    [{ ok: true, async text() { return '{"candidates":[{"content":{"parts":[{"text":123}]}}]}'; } }, 'errorApiInvalidResponse'],
+    [{ ok: true, async text() { return '{"candidates":[{"content":{"parts":[null]}}]}'; } }, 'errorApiInvalidResponse'],
     [{ ok: true, async text() { return '{"candidates":[]}'; } }, 'errorApiEmptyResponse'],
     [{ ok: true, async text() { return '{"candidates":[{"content":{"parts":[{"text":"  "}]}}]}'; } },
       'errorApiEmptyResponse']
@@ -119,6 +126,32 @@ test('malformed, empty, and network responses are reported without raw errors', 
     context.GeminiApi.request(endpoint, apiKey, 'PRIVATE_EMAIL_CONTENT'),
     { message: 'errorApiNetwork' }
   );
+});
+
+test('invalid API keys in structured 400 responses map to authentication without leaking content', async () => {
+  const context = loadBackground(async () => ({
+    ok: false, status: 400,
+    async text() { return JSON.stringify({ error: { message: apiKey, details: [{ reason: 'API_KEY_INVALID' }] } }); }
+  }));
+  await assert.rejects(context.GeminiApi.request(endpoint, apiKey, 'prompt'), { message: 'errorApiAuthentication' });
+  assert.equal(context.GeminiApi.messageId({ message: 'errorApi' + apiKey }), 'errorApiRequestFailed');
+});
+
+test('the 30-second timeout aborts a pending fetch before headers arrive', async () => {
+  let onTimeout;
+  const context = loadBackground((url, options) => new Promise((resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(new Error('aborted')));
+  }), {
+    setTimeout(callback, duration) {
+      assert.equal(duration, 30000);
+      onTimeout = callback;
+      return 1;
+    },
+    clearTimeout() {}
+  });
+  const request = context.GeminiApi.request(endpoint, apiKey, 'prompt');
+  onTimeout();
+  await assert.rejects(request, { message: 'errorApiTimeout' });
 });
 
 test('the 30-second timeout remains active while reading the response body', async () => {
