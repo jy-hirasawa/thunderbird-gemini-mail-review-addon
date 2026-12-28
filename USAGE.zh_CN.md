@@ -2,6 +2,8 @@
 
 [English](USAGE.md) | [日本語](USAGE.ja.md) | [Deutsch](USAGE.de.md) | [Français](USAGE.fr.md) | 简体中文 | [Italiano](USAGE.it.md)
 
+API 请求只允许通过端口 443 访问 `https://generativelanguage.googleapis.com/v1/models/{model}:generateContent`，不允许用户信息、查询、片段或重定向。连接测试只发送通用提示，不发送邮件。请求在 30 秒后超时；错误不显示服务器详情，可在审阅窗口中重试。已保存但不允许的端点会被拒绝，不会被覆盖。API 密钥在设置中被遮盖并保存在本地；能够读取配置文件的人可以恢复密钥。请限制密钥用途，并在泄露时更换。详见[安全说明](doc/zh_CN/SECURITY.md)。
+
 ## 快速入门
 
 1. **安装附加组件**

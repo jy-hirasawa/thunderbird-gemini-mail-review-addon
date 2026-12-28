@@ -2,6 +2,8 @@
 
 [English](USAGE.md) | [日本語](USAGE.ja.md) | [Deutsch](USAGE.de.md) | Français | [简体中文](USAGE.zh_CN.md) | [Italiano](USAGE.it.md)
 
+Les requêtes API autorisent uniquement `https://generativelanguage.googleapis.com/v1/models/{model}:generateContent` sur le port 443, sans informations utilisateur, requête, fragment ni redirection. Le test de connexion envoie une invite générique, pas d'e-mail. Les requêtes expirent après 30 secondes ; les erreurs sont affichées sans détails du serveur et la révision peut être relancée. Les endpoints enregistrés non autorisés sont refusés sans être modifiés. Les clés API sont masquées et stockées localement ; toute personne pouvant lire le profil peut les récupérer. Limitez les clés et renouvelez-les si elles sont exposées. Voir la [sécurité](doc/fr/SECURITY.md).
+
 ## Démarrage rapide
 
 1. **Installer l'extension**

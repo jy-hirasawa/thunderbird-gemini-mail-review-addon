@@ -9,6 +9,109 @@ var GeminiModels = {
   }
 };
 
+var GeminiApi = {
+  timeoutMs: 30000,
+  errorIds: [
+    'errorEndpointHttps', 'errorEndpointDomain', 'errorEndpointPort', 'errorEndpointCredentials',
+    'errorEndpointQuery', 'errorEndpointPath', 'errorEndpointFormat', 'errorApiAuthentication',
+    'errorApiRateLimit', 'errorApiModelUnavailable', 'errorApiServer', 'errorApiRequestFailed',
+    'errorApiInvalidResponse', 'errorApiEmptyResponse', 'errorApiTimeout', 'errorApiNetwork'
+  ],
+  messageId(error) {
+    return this.errorIds.includes(error?.message) ? error.message : 'errorApiRequestFailed';
+  },
+  validateEndpoint(endpoint) {
+    try {
+      if (typeof endpoint !== 'string' || /[\\\u0000-\u001f\u007f]/.test(endpoint)) {
+        return { valid: false, error: 'errorEndpointFormat' };
+      }
+      const url = new URL(endpoint);
+      if (url.protocol !== 'https:') return { valid: false, error: 'errorEndpointHttps' };
+      if (url.hostname !== 'generativelanguage.googleapis.com') {
+        return { valid: false, error: 'errorEndpointDomain' };
+      }
+      if (url.port && url.port !== '443') return { valid: false, error: 'errorEndpointPort' };
+      const authority = endpoint.trim().match(/^https:\/\/([^/?#]*)/i);
+      if (!authority) return { valid: false, error: 'errorEndpointFormat' };
+      if (authority[1].includes('@') || url.username || url.password) {
+        return { valid: false, error: 'errorEndpointCredentials' };
+      }
+      if (url.href.includes('?') || url.href.includes('#')) {
+        return { valid: false, error: 'errorEndpointQuery' };
+      }
+      if (!/^\/v1\/models\/[A-Za-z0-9._-]+:generateContent$/.test(url.pathname)) {
+        return { valid: false, error: 'errorEndpointPath' };
+      }
+      return { valid: true, url: url.href };
+    } catch (error) {
+      return { valid: false, error: 'errorEndpointFormat' };
+    }
+  },
+  async request(endpoint, apiKey, prompt) {
+    const validation = this.validateEndpoint(endpoint);
+    if (!validation.valid) throw new Error(validation.error);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const response = await fetch(validation.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        signal: controller.signal,
+        redirect: 'error',
+        credentials: 'omit',
+        cache: 'no-store'
+      });
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) throw new Error('errorApiAuthentication');
+        if (response.status === 429) throw new Error('errorApiRateLimit');
+        if (response.status === 404) throw new Error('errorApiModelUnavailable');
+        if (response.status >= 500) throw new Error('errorApiServer');
+        if (response.status === 400) {
+          let details;
+          try {
+            details = JSON.parse(await response.text())?.error?.details;
+          } catch (error) {
+            if (controller.signal.aborted) throw error;
+          }
+          if (Array.isArray(details) && details.some(detail =>
+            detail?.reason === 'API_KEY_INVALID' || detail?.reason === 'API_KEY_EXPIRED'
+          )) throw new Error('errorApiAuthentication');
+        }
+        throw new Error('errorApiRequestFailed');
+      }
+      const responseText = await response.text();
+      let data;
+      try {
+        data = JSON.parse(responseText);
+      } catch (error) {
+        throw new Error('errorApiInvalidResponse');
+      }
+      if (!Array.isArray(data?.candidates)) throw new Error('errorApiInvalidResponse');
+      if (data.candidates.length === 0) throw new Error('errorApiEmptyResponse');
+      const parts = data.candidates[0]?.content?.parts;
+      if (!Array.isArray(parts)) throw new Error('errorApiInvalidResponse');
+      if (parts.some(part => !part || typeof part !== 'object' || Array.isArray(part) ||
+        ('text' in part && typeof part.text !== 'string'))) throw new Error('errorApiInvalidResponse');
+      const text = parts
+        .map(part => part?.text)
+        .filter(part => typeof part === 'string' && part.trim())
+        .join('\n');
+      if (!text) throw new Error('errorApiEmptyResponse');
+      return text;
+    } catch (error) {
+      if (controller.signal.aborted) throw new Error('errorApiTimeout');
+      if (this.errorIds.includes(error?.message)) throw new Error(error.message);
+      throw new Error('errorApiNetwork');
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+};
+
 var modelMigration = (async () => {
   try {
     const settings = await browser.storage.local.get(['geminiApiEndpoint', 'geminiModelMigrationV1']);
@@ -20,7 +123,7 @@ var modelMigration = (async () => {
     await browser.storage.local.set(update);
     return true;
   } catch (error) {
-    console.error('Error migrating model settings:', error);
+    console.error('Error migrating model settings');
     return false;
   }
 })();

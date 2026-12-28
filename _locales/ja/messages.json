@@ -291,6 +291,19 @@
     "message": "APIエンドポイントのURL形式が無効です",
     "description": "Error message when API endpoint URL format is invalid"
   },
+  "errorEndpointPort": { "message": "APIエンドポイントには標準HTTPSポート（443）を使用してください。", "description": "API endpoint port validation error" },
+  "errorEndpointCredentials": { "message": "APIエンドポイントにユーザー名やパスワードを含めることはできません。", "description": "API endpoint user information validation error" },
+  "errorEndpointQuery": { "message": "APIエンドポイントにクエリパラメーターやフラグメントを含めることはできません。", "description": "API endpoint query and fragment validation error" },
+  "errorEndpointPath": { "message": "APIエンドポイントには Gemini の generateContent モデル用URLを指定してください。", "description": "API endpoint path validation error" },
+  "errorApiAuthentication": { "message": "Gemini が API キーまたはその権限を拒否しました。API キーと Google AI の設定を確認してください。", "description": "Gemini API authentication error" },
+  "errorApiRateLimit": { "message": "Gemini のリクエスト上限または利用量上限に達しました。時間をおいて再試行してください。", "description": "Gemini API rate limit error" },
+  "errorApiModelUnavailable": { "message": "選択した Gemini モデルが見つからないか、利用できません。", "description": "Gemini model unavailable error" },
+  "errorApiServer": { "message": "Gemini サービスは一時的に利用できません。後でもう一度お試しください。", "description": "Gemini API server error" },
+  "errorApiRequestFailed": { "message": "Gemini リクエストを完了できませんでした。設定を確認して再試行してください。", "description": "Generic Gemini API request error" },
+  "errorApiInvalidResponse": { "message": "Gemini から無効な応答が返されました。", "description": "Invalid Gemini API response error" },
+  "errorApiEmptyResponse": { "message": "Gemini からレビュー結果が返されませんでした。", "description": "Empty Gemini response error" },
+  "errorApiTimeout": { "message": "Gemini へのリクエストが30秒でタイムアウトしました。再試行してください。", "description": "Gemini API timeout error" },
+  "errorApiNetwork": { "message": "Gemini に接続できません。ネットワーク接続を確認して再試行してください。", "description": "Gemini API network error" },
   "errorDecryptApiKey": {
     "message": "APIキーの復号化に失敗しました。設定を再構成してください。",
     "description": "Error message when API key decryption fails"

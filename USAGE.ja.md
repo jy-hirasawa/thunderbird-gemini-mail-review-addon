@@ -2,6 +2,8 @@
 
 [English](USAGE.md) | 日本語 | [Deutsch](USAGE.de.md) | [Français](USAGE.fr.md) | [简体中文](USAGE.zh_CN.md) | [Italiano](USAGE.it.md)
 
+API 通信先は `https://generativelanguage.googleapis.com/v1/models/{model}:generateContent` のポート443に限り、ユーザー情報・クエリ・フラグメント・リダイレクトは許可しません。接続テストはメール内容ではなく汎用プロンプトを送信します。通信は30秒でタイムアウトし、サーバー詳細を含まないエラーを表示します。レビュー画面を閉じずに再試行できます。既存の許可されない接続先は保存値を変更せず拒否します。API キーは設定画面でマスクされローカル保存されますが、プロファイルを読める相手は復元できます。キーの使用を制限し、漏えい時には更新してください。[セキュリティの詳細](doc/ja/SECURITY.md)も参照してください。
+
 ## クイックスタート
 
 1. **アドオンのインストール**

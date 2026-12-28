@@ -54,7 +54,7 @@ async function getCacheTTL() {
     cachedTTL = days * 24 * 60 * 60 * 1000;
     return cachedTTL;
   } catch (error) {
-    console.error('Error getting cache TTL:', error);
+    console.error('Error getting cache TTL');
     cachedTTL = DEFAULT_CACHE_TTL;
     return DEFAULT_CACHE_TTL;
   }
@@ -91,7 +91,7 @@ async function loadCustomPromptTemplates() {
       try {
         loadedTemplates = await window.CryptoUtils.decryptSettings(customPromptTemplatesEncrypted);
       } catch (error) {
-        console.error('Error decrypting custom prompt templates:', error);
+        console.error('Error decrypting custom prompt templates');
         // Fall back to unencrypted if decryption fails
         loadedTemplates = templates;
       }
@@ -119,7 +119,7 @@ async function loadCustomPromptTemplates() {
     
     return customPromptTemplates;
   } catch (error) {
-    console.error('Error loading custom prompt templates:', error);
+    console.error('Error loading custom prompt templates');
     customPromptTemplates = {
       template1: { name: '', content: '' },
       template2: { name: '', content: '' },
@@ -198,10 +198,16 @@ async function getActiveApiEndpoint() {
     return null;
   }
   const { geminiApiEndpoint } = await browser.storage.local.get('geminiApiEndpoint');
+  const apiEndpoint = geminiApiEndpoint === undefined
+    ? background.GeminiModels.endpoint(background.GeminiModels.defaultId) : geminiApiEndpoint;
+  const validation = background.GeminiApi.validateEndpoint(apiEndpoint);
+  if (!validation.valid) {
+    displayError(browser.i18n.getMessage(validation.error));
+    return null;
+  }
   return {
     background,
-    apiEndpoint: typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
-      ? geminiApiEndpoint : background.GeminiModels.endpoint(background.GeminiModels.defaultId)
+    apiEndpoint: validation.url
   };
 }
 
@@ -222,7 +228,7 @@ async function cleanupExpiredCache(cache, cacheTTL) {
         const decrypted = await window.CryptoUtils.decryptCacheData(cache[key], key);
         timestamp = decrypted.timestamp;
       } catch (error) {
-        console.error('Error decrypting cache entry during cleanup:', error);
+        console.error('Error decrypting cache entry during cleanup');
         // Remove corrupted entry
         delete cache[key];
         cleanedCount++;
@@ -263,7 +269,7 @@ async function getCachedResponse(emailId) {
         try {
           cacheEntry = await window.CryptoUtils.decryptCacheData(cache[emailId], emailId);
         } catch (error) {
-          console.error('Error decrypting cached response:', error);
+          console.error('Error decrypting cached response');
           // If decryption fails, remove corrupted entry
           delete cache[emailId];
           await browser.storage.local.set({ geminiCache: cache });
@@ -300,7 +306,7 @@ async function getCachedResponse(emailId) {
     
     return null;
   } catch (error) {
-    console.error('Error getting cached response:', error);
+    console.error('Error getting cached response');
     return null;
   }
 }
@@ -319,7 +325,7 @@ async function getLastCheckedHash(tabId, apiEndpoint) {
     if (typeof entry !== 'object' || entry.version !== 1 || entry.apiEndpoint !== apiEndpoint) return null;
     return entry.hash || null;
   } catch (error) {
-    console.error('Error getting last checked hash:', error);
+    console.error('Error getting last checked hash');
     return null;
   }
 }
@@ -361,7 +367,7 @@ async function saveLastCheckedHash(tabId, cacheId, apiEndpoint) {
     
     await browser.storage.local.set({ lastCheckedHashes: hashes });
   } catch (error) {
-    console.error('Error saving last checked hash:', error);
+    console.error('Error saving last checked hash');
   }
 }
 
@@ -418,7 +424,7 @@ async function saveCachedResponse(emailId, response, customPrompt) {
             oldestKey = key;
           }
         } catch (error) {
-          console.error('Error checking cache entry age:', error);
+          console.error('Error checking cache entry age');
           // If we can't decrypt, consider it for removal
           if (oldestKey === null) {
             oldestKey = key;
@@ -433,7 +439,7 @@ async function saveCachedResponse(emailId, response, customPrompt) {
     
     await browser.storage.local.set({ geminiCache: cache });
   } catch (error) {
-    console.error('Error saving cached response:', error);
+    console.error('Error saving cached response');
   }
 }
 
@@ -452,7 +458,7 @@ async function getCurrentComposeTab() {
         const tab = await browser.tabs.get(tabId);
         return tab;
       } catch (error) {
-        console.error("Error getting tab by ID:", error);
+        console.error("Error getting tab by ID");
         // Fall back to querying active tab
       }
     } else {
@@ -471,7 +477,7 @@ async function getComposeDetails(tabId) {
     const details = await browser.compose.getComposeDetails(tabId);
     return details;
   } catch (error) {
-    console.error("Error getting compose details:", error);
+    console.error("Error getting compose details");
     throw error;
   }
 }
@@ -502,7 +508,7 @@ function sanitizeContent(content) {
 }
 
 // Call Gemini API
-async function analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt) {
+async function analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt, geminiApi) {
   // Sanitize email content
   const sanitizedSubject = sanitizeContent(emailContent.subject || browser.i18n.getMessage('emailNoSubject'));
   const sanitizedTo = sanitizeContent(emailContent.to || browser.i18n.getMessage('emailNoRecipient'));
@@ -532,38 +538,7 @@ ${sanitizedBody}
 
 Provide a concise review with specific suggestions. If the email looks good, say so. If there are issues, list them clearly.`;
 
-  try {
-    const response = await fetch(apiEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: prompt
-          }]
-        }]
-      })
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(`API request failed: ${response.status} ${response.statusText}. ${errorData.error?.message || ''}`);
-    }
-
-    const data = await response.json();
-    
-    if (!data.candidates || data.candidates.length === 0) {
-      throw new Error("No response from Gemini API");
-    }
-
-    return data.candidates[0].content.parts[0].text;
-  } catch (error) {
-    console.error("Error calling Gemini API:", error);
-    throw error;
-  }
+  return geminiApi.request(apiEndpoint, apiKey, prompt);
 }
 
 // Populate custom prompt edit textarea
@@ -576,6 +551,7 @@ function populateCustomPromptEdit(customPrompt) {
 
 // Display results
 function displayResults(analysis, isFromCache = false, contentChanged = false, savedCustomPrompt = '', showPromptSection = false) {
+  document.getElementById('error').style.display = 'none';
   document.getElementById('loading').style.display = 'none';
   document.getElementById('status').style.display = 'none';
   document.getElementById('results').style.display = 'block';
@@ -628,42 +604,13 @@ function displayError(message) {
   document.getElementById('error').textContent = message;
 }
 
-// Validate API endpoint URL to prevent SSRF attacks (same validation as options.js)
-function validateApiEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    // Only allow HTTPS protocol for security
-    if (url.protocol !== 'https:') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointHttps') };
-    }
-    // Validate hostname is not a local/private address
-    const hostname = url.hostname.toLowerCase();
-    if (hostname === 'localhost' || 
-        hostname === '127.0.0.1' ||
-        hostname.startsWith('192.168.') ||
-        hostname.startsWith('10.') ||
-        hostname.match(/^172\.(1[6-9]|2[0-9]|3[0-1])\./)) {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointPrivate') };
-    }
-    // Validate it's the expected Google API domain
-    // Use endsWith to ensure the domain is exactly googleapis.com or a subdomain of it
-    if (!hostname.endsWith('.googleapis.com') && hostname !== 'googleapis.com' &&
-        !hostname.endsWith('.google.com') && hostname !== 'google.com') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointDomain') };
-    }
-    return { valid: true };
-  } catch (error) {
-    return { valid: false, error: browser.i18n.getMessage('errorEndpointFormat') };
-  }
-}
-
 // Main analysis function
 async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
   try {
     // Get API key and endpoint from storage
     const modelContext = await getActiveApiEndpoint();
     if (!modelContext) return;
-    const { apiEndpoint } = modelContext;
+    const { apiEndpoint, background } = modelContext;
     const { geminiApiKey, geminiApiKeyEncrypted } = await browser.storage.local.get(['geminiApiKey', 'geminiApiKeyEncrypted']);
     
     // Try to decrypt API key
@@ -672,7 +619,6 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
       try {
         apiKey = await window.CryptoUtils.decryptSettings(geminiApiKeyEncrypted);
       } catch (error) {
-        console.error('Error decrypting API key:', error);
         displayError(browser.i18n.getMessage('errorDecryptApiKey'));
         return;
       }
@@ -696,9 +642,9 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     const customPrompt = customPromptEdit ? customPromptEdit.value.trim() : '';
     
     // Validate API endpoint for security
-    const endpointValidation = validateApiEndpoint(apiEndpoint);
+    const endpointValidation = background.GeminiApi.validateEndpoint(apiEndpoint);
     if (!endpointValidation.valid) {
-      displayError(endpointValidation.error);
+      displayError(browser.i18n.getMessage(endpointValidation.error));
       return;
     }
 
@@ -761,7 +707,9 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
 
     // Call Gemini API with custom prompt
     document.getElementById('status').textContent = browser.i18n.getMessage('analyzingEmail');
-    const analysis = await analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt || '');
+    const analysis = await analyzeEmailWithGemini(
+      emailContent, apiKey, apiEndpoint, customPrompt || '', background.GeminiApi
+    );
     
     // Save to cache with custom prompt
     await saveCachedResponse(cacheId, analysis, customPrompt);
@@ -774,8 +722,10 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     displayResults(analysis, false, false, customPrompt, forceRefresh);
     
   } catch (error) {
-    console.error('Error analyzing email:', error);
-    displayError(browser.i18n.getMessage('errorPrefix') + ' ' + error.message);
+    const background = await browser.runtime.getBackgroundPage().catch(() => null);
+    displayError(browser.i18n.getMessage(
+      background?.GeminiApi?.messageId(error) || 'errorApiRequestFailed'
+    ));
   }
 }
 
@@ -783,7 +733,10 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
 async function checkForCachedResults() {
   try {
     const modelContext = await getActiveApiEndpoint();
-    if (!modelContext) return false;
+    if (!modelContext) {
+      document.getElementById('prompt-section').style.display = 'block';
+      return false;
+    }
     const { apiEndpoint } = modelContext;
     // Get current compose tab
     currentTab = await getCurrentComposeTab();
@@ -845,7 +798,7 @@ async function checkForCachedResults() {
     return false;
     
   } catch (error) {
-    console.error('Error checking for cached results:', error);
+    console.error('Error checking for cached results');
     // Show initial prompt section on error
     document.getElementById('prompt-section').style.display = 'block';
     return false;
@@ -877,6 +830,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Analyze button - for initial prompt section
   document.getElementById('analyze').addEventListener('click', async () => {
     // Hide prompt section and show loading
+    document.getElementById('error').style.display = 'none';
     document.getElementById('prompt-section').style.display = 'none';
     document.getElementById('loading').style.display = 'block';
     document.getElementById('status').style.display = 'block';
@@ -884,11 +838,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Start analysis using initial prompt
     await analyzeEmail(false, true);
+    if (document.getElementById('error').style.display === 'block') {
+      document.getElementById('prompt-section').style.display = 'block';
+    }
   });
   
   // Re-request button - for results section
   document.getElementById('re-request').addEventListener('click', async () => {
     // Hide results and show loading
+    document.getElementById('error').style.display = 'none';
     document.getElementById('results').style.display = 'none';
     document.getElementById('loading').style.display = 'block';
     document.getElementById('status').style.display = 'block';
@@ -896,6 +854,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Force refresh from Gemini using results section prompt
     await analyzeEmail(true, false);
+    if (document.getElementById('error').style.display === 'block') {
+      document.getElementById('results').style.display = 'block';
+    }
   });
   
   // Send anyway button

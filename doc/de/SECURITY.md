@@ -10,7 +10,7 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 
 1. **API-Schlüssel** (`geminiApiKeyEncrypted`)
    - Ihr Google Gemini API-Schlüssel
-   - **Verschlüsselt mit AES-GCM und einem profilspezifischen Schlüssel** (NEU in v1.1)
+   - Mit AES-GCM und einem aus öffentlichen Daten und gespeichertem Salt abgeleiteten Schlüssel geschützt; kein Geheimnisspeicher
    - Profilspezifischer Schlüssel wird mit PBKDF2 mit 100.000 Iterationen abgeleitet
    - Verschlüsselungsschlüssel basiert auf der Browser-Laufzeit-ID und einem zufälligen Salt
    - Niemals an einen Server übertragen außer an Google's Gemini API
@@ -24,7 +24,7 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 
 3. **Benutzerdefinierte Prompt-Vorlagen** (`customPromptTemplatesEncrypted`)
    - Bis zu 3 benutzerdefinierte Prompt-Vorlagen mit Namen und Inhalt
-   - **Verschlüsselt mit AES-GCM und einem profilspezifischen Schlüssel** (NEU in v1.1)
+   - Mit demselben Einstellungsschlüssel wie der API-Schlüssel verarbeitet
    - Gleicher Verschlüsselungsschlüssel wie API-Schlüssel
    - Bereinigt, um Prompt-Injection-Angriffe zu verhindern
    - Begrenzt auf 100 Zeichen für Namen und 5000 Zeichen für Inhalt
@@ -70,9 +70,9 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 
 1. **Profilspezifischer Schlüssel** (für Einstellungen):
    - Abgeleitet mit PBKDF2 mit SHA-256
-   - Iterationen: 100.000 (hohe Sicherheit für sensible API-Schlüssel)
+   - Iterationen: 100.000 (die feste ID und das gespeicherte Salt sind nicht geheim)
    - Salt: Zufälliges 16-Byte-Salt, eindeutig pro Profil
-   - Basismaterial: Browser-Laufzeit-ID (eindeutig pro Installation/Profil)
+   - Basismaterial: feste Add-on-ID aus dem Manifest (nicht geheim)
 
 2. **E-Mail-spezifischer Schlüssel** (für Cache):
    - Abgeleitet mit PBKDF2 mit SHA-256
@@ -93,12 +93,12 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 1. **Verbesserter Datenschutz**
    - API-Schlüssel und benutzerdefinierte Prompts werden nicht mehr im Klartext gespeichert
    - Zwischengespeicherter E-Mail-Inhalt wird mit E-Mail-spezifischen Schlüsseln verschlüsselt
-   - Schutz vor unbefugtem Zugriff auf das Profilverzeichnis
+   - Kein Schutz vor Zugriff auf das Profilverzeichnis
 
 2. **Profilspezifische Verschlüsselung**
-   - Jedes Thunderbird-Profil hat seinen eigenen Verschlüsselungsschlüssel
-   - In einem Profil verschlüsselte Daten können nicht in einem anderen entschlüsselt werden
-   - Bietet Isolation zwischen verschiedenen Installationen
+   - Das Salt kann zusammen mit den Daten kopiert werden
+   - Mit der festen Add-on-ID und dem Salt ist die Entschlüsselung auch in anderen Profilen möglich
+   - Dies ist keine Isolation durch einen geheimen Schlüssel
 
 3. **E-Mail-spezifische Cache-Verschlüsselung**
    - Jede zwischengespeicherte E-Mail wird mit einem aus ihrem Inhalt abgeleiteten Schlüssel verschlüsselt
@@ -110,7 +110,7 @@ Dieses Add-on speichert die folgenden Daten lokal in Thunderbird's browser.stora
 1. **API-Endpunkt-Validierung**
    - Muss HTTPS-Protokoll verwenden
    - Kann nicht localhost oder private IP-Adressen sein
-   - Muss eine Google-API-Domain sein (googleapis.com)
+   - Nur `generativelanguage.googleapis.com` auf Port 443 und `/v1/models/{model}:generateContent`
 
 2. **Inhaltsbereinigung**
    - E-Mail-Inhalt wird vor dem Senden an die API bereinigt
@@ -207,13 +207,13 @@ Wenn Sie eine Sicherheitslücke in diesem Add-on entdecken, melden Sie sie bitte
 - Allerdings werden Verschlüsselungsschlüssel aus Laufzeitkennungen abgeleitet
   - Jemand mit Zugriff auf Ihr Thunderbird-Profil kann möglicherweise weiterhin auf Daten zugreifen
   - Die Verschlüsselung bietet zusätzlichen Schutz, ist aber keine Ende-zu-Ende-Verschlüsselung
-- Browser-Speicher ist weiterhin für andere Add-ons mit Speicherberechtigungen zugänglich
+- Erweiterungsspeicher ist pro Erweiterung getrennt; Zugriff auf das Profil bleibt ein Risiko
 
 ### Verschlüsselungseinschränkungen
 
 - **Schlüsselableitung**: Verschlüsselungsschlüssel werden aus Browser-Laufzeit-ID und Salts abgeleitet
   - Nicht so stark wie benutzerdefinierte Passwörter
-  - Bietet Schutz gegen gelegentlichen Zugriff auf das Profilverzeichnis
+  - Schützt nicht vor Zugriff auf das Profilverzeichnis
   - Schützt nicht vor entschlossenen Angreifern mit vollem Systemzugriff
 
 - **Kein Master-Passwort**: Im Gegensatz zu einem Passwort-Manager gibt es kein Master-Passwort
@@ -264,3 +264,11 @@ Wenn Sie eine Sicherheitslücke in diesem Add-on entdecken, melden Sie sie bitte
 - Prüfen Sie regelmäßig auf Aktualisierungen
 - Überprüfen Sie Changelog auf sicherheitsrelevante Korrekturen
 - Melden Sie alle Sicherheitsbedenken über GitHub-Issues
+
+## API-Schlüssel und Schutz der Kommunikation
+
+- Der API-Schlüssel bleibt in `browser.storage.local`. Vorhandene verschlüsselte und ältere unverschlüsselte Schlüssel werden weiterhin geladen; beim Speichern bleibt das vorhandene verschlüsselte Format erhalten, und der alte Wert wird nach erfolgreichem Speichern entfernt.
+- Der Erweiterungsspeicher von Thunderbird bietet keinen vom Betriebssystem verwalteten Geheimnisspeicher. Die vorhandene AES-GCM-Verarbeitung leitet den Schlüssel aus der Laufzeit-ID des Add-ons und einem im selben Profil gespeicherten Salt ab. Daher schützt sie den Schlüssel nicht vor Personen oder Software mit Zugriff auf das Thunderbird-Profil. Dies ist ein verbleibendes Risiko; es wird kein neues Verschlüsselungsverfahren eingeführt.
+- Anfragen sind auf HTTPS über Port 443 an `generativelanguage.googleapis.com` und den Pfad `/v1/models/{model}:generateContent` beschränkt. Benutzerinformationen, Abfragezeichenfolgen und Fragmente werden abgelehnt; Weiterleitungen werden nicht verfolgt.
+- Verbindungstest in den Einstellungen und E-Mail-Prüfung verwenden denselben Anfragecode. Der Schlüssel wird im Header `x-goog-api-key`, niemals in der URL, gesendet. Der Verbindungstest sendet nur einen allgemeinen Testprompt und keine E-Mail-Inhalte.
+- Anfragen und das Lesen des Antworttexts haben ein Zeitlimit von 30 Sekunden. Angezeigte Fehler sind lokalisierte allgemeine Meldungen; rohe Serverantworten, API-Schlüssel und E-Mail-Inhalte erscheinen weder in Fehlermeldungen noch in Anfrageprotokollen.

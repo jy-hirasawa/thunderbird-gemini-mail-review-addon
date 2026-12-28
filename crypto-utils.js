@@ -2,7 +2,7 @@
 // Provides encryption/decryption functions using Web Crypto API
 
 /**
- * Generate or retrieve a unique profile-specific encryption key
+ * Generate or retrieve the settings encryption key
  * This key is used to encrypt settings data
  * @returns {Promise<CryptoKey>} The encryption key
  */
@@ -23,8 +23,7 @@ async function generateProfileKey() {
       await browser.storage.local.set({ profileEncryptionSalt: saltBase64 });
     }
     
-    // Get a profile-specific identifier
-    // Use runtime ID which is unique per profile/installation
+    // The runtime ID is fixed by the manifest and is not secret.
     const runtimeId = browser.runtime.id;
     
     // Create a base key material from runtime ID
@@ -56,7 +55,7 @@ async function generateProfileKey() {
     
     return key;
   } catch (error) {
-    console.error('Error generating profile key:', error);
+    console.error('Error generating settings key');
     throw error;
   }
 }
@@ -102,7 +101,7 @@ async function deriveKeyFromIdentifier(identifier) {
     
     return key;
   } catch (error) {
-    console.error('Error deriving key from identifier:', error);
+    console.error('Error deriving key from identifier');
     throw error;
   }
 }
@@ -142,7 +141,7 @@ async function encryptData(data, key) {
     const base64 = btoa(String.fromCharCode(...combined));
     return base64;
   } catch (error) {
-    console.error('Error encrypting data:', error);
+    console.error('Error encrypting data');
     throw error;
   }
 }
@@ -179,7 +178,7 @@ async function decryptData(encryptedData, key) {
     
     return data;
   } catch (error) {
-    console.error('Error decrypting data:', error);
+    console.error('Error decrypting data');
     throw error;
   }
 }

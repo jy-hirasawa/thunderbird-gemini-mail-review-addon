@@ -291,6 +291,19 @@
     "message": "Invalid API endpoint URL format",
     "description": "Error message when API endpoint URL format is invalid"
   },
+  "errorEndpointPort": { "message": "The API endpoint must use the standard HTTPS port (443).", "description": "API endpoint port validation error" },
+  "errorEndpointCredentials": { "message": "The API endpoint must not include a username or password.", "description": "API endpoint user information validation error" },
+  "errorEndpointQuery": { "message": "The API endpoint must not include query parameters or a fragment.", "description": "API endpoint query and fragment validation error" },
+  "errorEndpointPath": { "message": "The API endpoint must be a Gemini generateContent model endpoint.", "description": "API endpoint path validation error" },
+  "errorApiAuthentication": { "message": "Gemini rejected the API key or its permissions. Check your API key and Google AI settings.", "description": "Gemini API authentication error" },
+  "errorApiRateLimit": { "message": "Gemini request or quota limit reached. Wait and try again.", "description": "Gemini API rate limit error" },
+  "errorApiModelUnavailable": { "message": "The selected Gemini model was not found or is unavailable.", "description": "Gemini model unavailable error" },
+  "errorApiServer": { "message": "The Gemini service is temporarily unavailable. Try again later.", "description": "Gemini API server error" },
+  "errorApiRequestFailed": { "message": "The Gemini request could not be completed. Check your settings and try again.", "description": "Generic Gemini API request error" },
+  "errorApiInvalidResponse": { "message": "Gemini returned an invalid response.", "description": "Invalid Gemini API response error" },
+  "errorApiEmptyResponse": { "message": "Gemini did not return any review text.", "description": "Empty Gemini response error" },
+  "errorApiTimeout": { "message": "The Gemini request timed out after 30 seconds. Try again.", "description": "Gemini API timeout error" },
+  "errorApiNetwork": { "message": "Could not connect to Gemini. Check your network connection and try again.", "description": "Gemini API network error" },
   "errorDecryptApiKey": {
     "message": "Failed to decrypt API key. Please reconfigure your settings.",
     "description": "Error message when API key decryption fails"

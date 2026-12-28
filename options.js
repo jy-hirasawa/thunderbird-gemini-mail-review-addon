@@ -49,6 +49,7 @@ const statusDiv = document.getElementById('status');
 let settingsLoaded = false;
 let modelMigrationSucceeded = false;
 let settingsLoadError = 'errorSettingsNotLoaded';
+let geminiApi;
 
 // Cache retention period constants
 const DEFAULT_CACHE_RETENTION_DAYS = 7;
@@ -70,35 +71,6 @@ function sanitizeCustomPrompt(prompt) {
   return sanitized;
 }
 
-// Validate API endpoint URL to prevent SSRF attacks
-function validateApiEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    // Only allow HTTPS protocol for security
-    if (url.protocol !== 'https:') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointHttps') };
-    }
-    // Validate hostname is not a local/private address
-    const hostname = url.hostname.toLowerCase();
-    if (hostname === 'localhost' || 
-        hostname === '127.0.0.1' ||
-        hostname.startsWith('192.168.') ||
-        hostname.startsWith('10.') ||
-        hostname.match(/^172\.(1[6-9]|2[0-9]|3[0-1])\./)) {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointPrivate') };
-    }
-    // Validate it's the expected Google API domain (with flexibility for regional endpoints)
-    // Use endsWith to ensure the domain is exactly googleapis.com or a subdomain of it
-    if (!hostname.endsWith('.googleapis.com') && hostname !== 'googleapis.com' &&
-        !hostname.endsWith('.google.com') && hostname !== 'google.com') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointDomain') };
-    }
-    return { valid: true };
-  } catch (error) {
-    return { valid: false, error: browser.i18n.getMessage('errorEndpointFormat') };
-  }
-}
-
 // Load saved settings
 async function loadSettings() {
   settingsLoaded = false;
@@ -114,6 +86,7 @@ async function loadSettings() {
       return;
     }
     modelMigrationSucceeded = true;
+    geminiApi = background.GeminiApi;
     const models = background.GeminiModels;
     models.ids.forEach(id => {
       const option = document.createElement('option');
@@ -157,7 +130,6 @@ async function loadSettings() {
         apiKey = await window.CryptoUtils.decryptSettings(geminiApiKeyEncrypted);
         apiKeyInput.value = apiKey;
       } catch (error) {
-        console.error('Error decrypting API key:', error);
         // Fall back to unencrypted if decryption fails
         if (geminiApiKey) {
           apiKey = geminiApiKey;
@@ -171,8 +143,8 @@ async function loadSettings() {
     }
     
     // Set API endpoint to saved value or default
-    apiEndpointInput.value = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
-      ? geminiApiEndpoint : models.endpoint(models.defaultId);
+    apiEndpointInput.value = geminiApiEndpoint === undefined
+      ? models.endpoint(models.defaultId) : String(geminiApiEndpoint ?? '');
     syncModel();
     
     // Try to load encrypted custom prompt templates first
@@ -181,7 +153,7 @@ async function loadSettings() {
       try {
         templates = await window.CryptoUtils.decryptSettings(customPromptTemplatesEncrypted);
       } catch (error) {
-        console.error('Error decrypting custom prompt templates:', error);
+        console.error('Error decrypting custom prompt templates');
         // Fall back to unencrypted if decryption fails
         templates = customPromptTemplates;
       }
@@ -215,7 +187,7 @@ async function loadSettings() {
     saveButton.disabled = false;
     testButton.disabled = false;
   } catch (error) {
-    console.error('Error loading settings:', error);
+    console.error('Error loading settings');
     saveButton.disabled = true;
     testButton.disabled = true;
   }
@@ -261,9 +233,9 @@ async function saveSettings() {
   }
   
   // Validate API endpoint for security
-  const endpointValidation = validateApiEndpoint(apiEndpoint);
+  const endpointValidation = geminiApi.validateEndpoint(apiEndpoint);
   if (!endpointValidation.valid) {
-    showStatus(endpointValidation.error, 'error');
+    showStatus(browser.i18n.getMessage(endpointValidation.error), 'error');
     return;
   }
   
@@ -291,8 +263,7 @@ async function saveSettings() {
     
     showStatus(browser.i18n.getMessage('successSaved'), 'success');
   } catch (error) {
-    console.error('Error saving settings:', error);
-    showStatus(browser.i18n.getMessage('errorSaving') + ' ' + error.message, 'error');
+    showStatus(browser.i18n.getMessage('errorSaving'), 'error');
   }
 }
 
@@ -313,9 +284,9 @@ async function testConnection() {
   }
   
   // Validate API endpoint for security
-  const endpointValidation = validateApiEndpoint(apiEndpoint);
+  const endpointValidation = geminiApi.validateEndpoint(apiEndpoint);
   if (!endpointValidation.valid) {
-    showStatus(endpointValidation.error, 'error');
+    showStatus(browser.i18n.getMessage(endpointValidation.error), 'error');
     return;
   }
   
@@ -329,36 +300,10 @@ async function testConnection() {
   testButton.textContent = browser.i18n.getMessage('testingButton');
   
   try {
-    const response = await fetch(apiEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: 'Hello, this is a test. Please respond with "OK".'
-          }]
-        }]
-      })
-    });
-    
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(`API Error: ${response.status} - ${errorData.error?.message || response.statusText}`);
-    }
-    
-    const data = await response.json();
-    
-    if (data.candidates && data.candidates.length > 0) {
-      showStatus(browser.i18n.getMessage('successTestConnection'), 'success');
-    } else {
-      showStatus(browser.i18n.getMessage('errorTestUnexpectedResponse'), 'error');
-    }
+    await geminiApi.request(apiEndpoint, apiKey, 'Reply with OK.');
+    showStatus(browser.i18n.getMessage('successTestConnection'), 'success');
   } catch (error) {
-    console.error('Error testing connection:', error);
-    showStatus(browser.i18n.getMessage('errorTestConnectionFailed') + ' ' + error.message, 'error');
+    showStatus(browser.i18n.getMessage(geminiApi.messageId(error)), 'error');
   } finally {
     testButton.disabled = false;
     testButton.textContent = browser.i18n.getMessage('testButton');
@@ -386,8 +331,8 @@ async function clearCache() {
     await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
     showStatus(browser.i18n.getMessage('successCacheCleared'), 'success');
   } catch (error) {
-    console.error('Error clearing cache:', error);
-    showStatus(browser.i18n.getMessage('errorClearingCache') + ' ' + error.message, 'error');
+    console.error('Error clearing cache');
+    showStatus(browser.i18n.getMessage('errorClearingCache'), 'error');
   }
 }
 
