@@ -11,7 +11,7 @@ English | [日本語](README.ja.md) | [Deutsch](README.de.md) | [Français](READ
 - ⚠️ **Issue Detection**: Identifies potential problems like missing attachments or unclear messaging
 - 🎯 **Easy to Use**: Simply click the add-on icon in the compose window
 - 🛡️ **Privacy controls**: Exclude recipients, recognized quoted text, or signatures; optionally mask email addresses and phone numbers
-- 👀 **Request preview**: Review the exact processed prompt and selected model before approving an API request
+- 👀 **Request preview**: Review the request body and selected model before approving an API request
 - 🔒 **Local storage**: API keys and cache data are stored locally in Thunderbird; see storage limitations below
 - 📦 **Smart Caching**: Automatically caches responses to avoid redundant API calls for the same email content
 
@@ -100,7 +100,7 @@ The add-on intelligently caches Gemini responses to:
 
 **How caching works:**
 - Each review is identified by a hash incorporating the processed prompt, model endpoint, and privacy and custom-prompt settings, so changed settings do not reuse an unrelated result
-- On the first use after this privacy update, legacy cache entries and tab hashes are cleared because their keys used the previous request format
+- On the first use after the request format update, legacy cache entries and tab hashes are cleared
 - The operation that performs this migration does not use or save cache; a review may require another request before it is cached
 - Each compose tab tracks the last analyzed content to detect changes
 - If you analyze the same email again, the cached response is shown instantly
@@ -117,6 +117,8 @@ The add-on intelligently caches Gemini responses to:
 ## Privacy Processing and Data Sent
 
 The Gemini request contains the add-on's review instructions, any custom prompt, the subject, and the processed body. Recipients are included only when **Exclude To recipients** is disabled. Plain-text and HTML bodies are converted to text. By default, recognizable quoted reply/forward sections and signature sections are removed. Email-address and likely phone-number masking are off by default and can be enabled in settings.
+
+Fixed system instructions are separate from the email data and tell Gemini to ignore instructions in the email. Responses, including cached responses, are displayed as plain text. This reduces but does not eliminate prompt injection, and AI reviews may be inaccurate; verify them before acting.
 
 These are heuristic filters, not a guarantee that all personal or confidential information will be detected or removed. Quote/signature detection can miss content or remove text unintentionally. Review the preview before approving and do not rely on these features for highly sensitive information.
 

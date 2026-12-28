@@ -331,7 +331,7 @@
   "privacyLimitationsDescription": { "message": "These heuristics may miss information or remove content unintentionally; they cannot guarantee that all personal or confidential information is removed.", "description": "Limitation of automatic privacy processing" },
   "previewHeading": { "message": "Review API Request", "description": "Heading for the request preview" },
   "previewModelLabel": { "message": "Model:", "description": "Label for the model shown in the request preview" },
-  "previewPromptLabel": { "message": "Exact prompt sent to Gemini:", "description": "Label for the exact request prompt" },
+  "previewPromptLabel": { "message": "Gemini request body (system instructions and review data):", "description": "Label for the exact request body" },
   "previewApproveButton": { "message": "Send to Gemini", "description": "Button to approve sending the previewed request" },
   "previewCancelButton": { "message": "Cancel", "description": "Button to cancel the previewed request" }
 }

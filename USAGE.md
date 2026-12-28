@@ -96,7 +96,7 @@ This allows you to:
 
 The request contains the add-on's review instructions, the selected custom prompt, the subject, and the processed body. The To field is omitted by default. Plain-text and HTML bodies are converted to text; recognizable quoted reply/forward sections and signature sections are removed by default. Email-address and likely phone-number masking are optional and off by default.
 
-The preview displays the selected model and the exact prompt that will be sent. Approval sends that prompt unchanged; cancellation sends nothing. A request already in progress is based on the snapshot shown in the preview.
+The preview displays the selected model and the request body, including separate system instructions and processed review data. Approval sends that body unchanged; cancellation sends nothing. A request already in progress is based on the snapshot shown in the preview.
 
 These filters use conservative heuristics and can miss personal or confidential information or remove text unintentionally. They are not a guarantee of anonymization. Review the preview and do not rely on these features for highly sensitive content.
 
