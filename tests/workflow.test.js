@@ -23,3 +23,20 @@ test('release requires a successful build and a push to main', () => {
   assert.match(release[1], /^    if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && needs\.build\.result == 'success'$/m);
   assert.match(release[1], /^    needs: build$/m);
 });
+
+test('release verifies the downloaded XPI checksum before publishing', () => {
+  const download = workflow.indexOf('      - name: Download build artifact');
+  const verify = workflow.indexOf('      - name: Verify XPI checksum');
+  const releaseCheck = workflow.indexOf('      - name: Check release tag and version ordering');
+  const createRelease = workflow.indexOf('      - name: Create Release');
+
+  assert.ok(download >= 0 && verify > download, 'checksum verification follows artifact download');
+  assert.ok(releaseCheck > verify && createRelease > verify, 'checksum verification precedes release steps');
+  assert.match(workflow.slice(verify, releaseCheck), /run: sha256sum --check SHA256SUMS/);
+});
+
+test('release action targets the built commit and requires every asset', () => {
+  const releaseAction = workflow.slice(workflow.indexOf('      - name: Create Release'));
+  assert.match(releaseAction, /^\s+target_commitish: \$\{\{ github\.sha \}\}$/m);
+  assert.match(releaseAction, /^\s+fail_on_unmatched_files: true$/m);
+});
