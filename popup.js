@@ -502,7 +502,7 @@ function sanitizeContent(content) {
 }
 
 // Call Gemini API
-async function analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt) {
+async function analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt, geminiApi) {
   // Sanitize email content
   const sanitizedSubject = sanitizeContent(emailContent.subject || browser.i18n.getMessage('emailNoSubject'));
   const sanitizedTo = sanitizeContent(emailContent.to || browser.i18n.getMessage('emailNoRecipient'));
@@ -532,38 +532,7 @@ ${sanitizedBody}
 
 Provide a concise review with specific suggestions. If the email looks good, say so. If there are issues, list them clearly.`;
 
-  try {
-    const response = await fetch(apiEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: prompt
-          }]
-        }]
-      })
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(`API request failed: ${response.status} ${response.statusText}. ${errorData.error?.message || ''}`);
-    }
-
-    const data = await response.json();
-    
-    if (!data.candidates || data.candidates.length === 0) {
-      throw new Error("No response from Gemini API");
-    }
-
-    return data.candidates[0].content.parts[0].text;
-  } catch (error) {
-    console.error("Error calling Gemini API:", error);
-    throw error;
-  }
+  return geminiApi.request(apiEndpoint, apiKey, prompt);
 }
 
 // Populate custom prompt edit textarea
@@ -628,42 +597,13 @@ function displayError(message) {
   document.getElementById('error').textContent = message;
 }
 
-// Validate API endpoint URL to prevent SSRF attacks (same validation as options.js)
-function validateApiEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    // Only allow HTTPS protocol for security
-    if (url.protocol !== 'https:') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointHttps') };
-    }
-    // Validate hostname is not a local/private address
-    const hostname = url.hostname.toLowerCase();
-    if (hostname === 'localhost' || 
-        hostname === '127.0.0.1' ||
-        hostname.startsWith('192.168.') ||
-        hostname.startsWith('10.') ||
-        hostname.match(/^172\.(1[6-9]|2[0-9]|3[0-1])\./)) {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointPrivate') };
-    }
-    // Validate it's the expected Google API domain
-    // Use endsWith to ensure the domain is exactly googleapis.com or a subdomain of it
-    if (!hostname.endsWith('.googleapis.com') && hostname !== 'googleapis.com' &&
-        !hostname.endsWith('.google.com') && hostname !== 'google.com') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointDomain') };
-    }
-    return { valid: true };
-  } catch (error) {
-    return { valid: false, error: browser.i18n.getMessage('errorEndpointFormat') };
-  }
-}
-
 // Main analysis function
 async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
   try {
     // Get API key and endpoint from storage
     const modelContext = await getActiveApiEndpoint();
     if (!modelContext) return;
-    const { apiEndpoint } = modelContext;
+    const { apiEndpoint, background } = modelContext;
     const { geminiApiKey, geminiApiKeyEncrypted } = await browser.storage.local.get(['geminiApiKey', 'geminiApiKeyEncrypted']);
     
     // Try to decrypt API key
@@ -672,7 +612,6 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
       try {
         apiKey = await window.CryptoUtils.decryptSettings(geminiApiKeyEncrypted);
       } catch (error) {
-        console.error('Error decrypting API key:', error);
         displayError(browser.i18n.getMessage('errorDecryptApiKey'));
         return;
       }
@@ -696,9 +635,9 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     const customPrompt = customPromptEdit ? customPromptEdit.value.trim() : '';
     
     // Validate API endpoint for security
-    const endpointValidation = validateApiEndpoint(apiEndpoint);
+    const endpointValidation = background.GeminiApi.validateEndpoint(apiEndpoint);
     if (!endpointValidation.valid) {
-      displayError(endpointValidation.error);
+      displayError(browser.i18n.getMessage(endpointValidation.error));
       return;
     }
 
@@ -761,7 +700,9 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
 
     // Call Gemini API with custom prompt
     document.getElementById('status').textContent = browser.i18n.getMessage('analyzingEmail');
-    const analysis = await analyzeEmailWithGemini(emailContent, apiKey, apiEndpoint, customPrompt || '');
+    const analysis = await analyzeEmailWithGemini(
+      emailContent, apiKey, apiEndpoint, customPrompt || '', background.GeminiApi
+    );
     
     // Save to cache with custom prompt
     await saveCachedResponse(cacheId, analysis, customPrompt);
@@ -774,8 +715,10 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     displayResults(analysis, false, false, customPrompt, forceRefresh);
     
   } catch (error) {
-    console.error('Error analyzing email:', error);
-    displayError(browser.i18n.getMessage('errorPrefix') + ' ' + error.message);
+    const message = /^(errorApi|errorEndpoint)[A-Z]/.test(error?.message || '')
+      ? browser.i18n.getMessage(error.message)
+      : browser.i18n.getMessage('errorApiRequestFailed');
+    displayError(message);
   }
 }
 
