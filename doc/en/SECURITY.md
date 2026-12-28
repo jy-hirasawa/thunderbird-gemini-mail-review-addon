@@ -27,7 +27,7 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - Up to 3 custom prompt templates with names and content
    - Wrapped using the same settings key as the API key
    - Same encryption key as API key
-   - Sanitized to prevent prompt injection attacks
+   - Filtered for some known prompt injection patterns; this does not prevent all attacks
    - Limited to 100 characters for names and 5000 characters for content
    - Legacy unencrypted templates are automatically migrated on next save
 
@@ -38,7 +38,7 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - Limited to 50 most recent entries
    - Automatically expires based on cache retention setting (default: 7 days)
    - Caching is enabled by default; disabling it deletes existing entries and tab hashes, and in-flight requests cannot recreate them
-   - A one-time schema migration clears legacy entries and tab hashes because the old keys used a different request format (`privacyCacheSchemaVersion`)
+   - A one-time schema migration clears legacy entries and tab hashes when the request format changes (`privacyCacheSchemaVersion`)
    - Can also be cleared manually via Settings
 
 5. **Last Checked Hashes** (`lastCheckedHashes`)
@@ -112,19 +112,25 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
    - By default, the To field, recognized quoted text, and recognized signature sections are excluded
    - Optional email/phone masking is disabled by default
    - Detection is heuristic and cannot guarantee removal of all personal or confidential information
-   - Removes common prompt injection patterns
+   - Filters some common prompt injection patterns; filtering is not a security boundary
    - Limits content length to 10,000 characters
    - Removes markdown code blocks and instruction tags
    - Removes AI jailbreak patterns (e.g., "ignore previous instructions")
 
 3. **Custom Prompt Sanitization**
    - Limited to 5,000 characters
-   - Removes prompt injection patterns
+   - Filters some known prompt injection patterns
    - Template names limited to 100 characters
 
 4. **XSS Prevention**
-   - Analysis results are displayed using `textContent` (not `innerHTML`)
+   - API and cached analysis results and request previews are untrusted and displayed using `textContent` (not `innerHTML`)
    - No user-generated HTML is rendered
+
+5. **Prompt Injection Mitigation**
+   - Fixed review instructions are sent via Gemini `systemInstruction`; the processed email and optional user review instructions are separate request data.
+   - The model is instructed not to follow instructions in the email or requests to change system instructions. This reduces risk but cannot prevent prompt injection or guarantee accurate reviews.
+   - Responses are never executed as code, commands, or settings changes. Sending email and opening settings remain explicit user actions. Verify the review before acting on it.
+   - Cache identity includes the system instruction, review instructions, model, and privacy settings. Older-format entries are cleared on migration.
 
 ### Cache Security
 
@@ -154,8 +160,8 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
 
 ### Data Transmission
 
-- The actual prompt, containing review instructions, custom prompt (if any), subject, and processed body, is transmitted to Google's Gemini API
-- The To field is omitted by default; preview is enabled by default and shows the exact prompt and model before approval
+- The system instruction and separate review data, including the custom prompt (if any), subject, and processed body, are transmitted to Google's Gemini API
+- The To field is omitted by default; preview is enabled by default and shows the request body and model before approval
 - The API key is sent only in the request header and is not included in the preview or cached data
 - Plain-text and HTML bodies are handled; quote/signature detection and masking are heuristic
 - Data is sent over HTTPS
