@@ -73,9 +73,10 @@ Il componente aggiuntivo supporta endpoint API configurabili, consentendo agli u
 https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent
 ```
 
-Per usare un altro modello, scegli un ID disponibile nel [catalogo dei modelli dell'API Gemini](https://ai.google.dev/gemini-api/docs/models) di Google e sostituisci il nome del modello nell'endpoint.
+Seleziona un modello nelle impostazioni oppure inserisci un endpoint personalizzato con un ID disponibile nel [catalogo dei modelli dell'API Gemini](https://ai.google.dev/gemini-api/docs/models) di Google. Le opzioni integrate sono `gemini-3.5-flash-lite` (predefinito) e `gemini-3.8-flash`; modello ed endpoint restano sincronizzati. `gemini-2.5-flash` viene riconosciuto solo durante la migrazione.
 
 Gli utenti possono configurare l'endpoint nella pagina delle opzioni. Se non viene impostato un endpoint personalizzato, viene utilizzato automaticamente quello predefinito (gemini-3.5-flash-lite).
+All'avvio viene migrato una sola volta solo il vecchio endpoint predefinito esatto (`gemini-2.5-flash`); gli endpoint personalizzati e le altre impostazioni vengono conservati. La chiave della cache include l'endpoint, quindi i risultati di un modello diverso non vengono riutilizzati. Le vecchie voci della cache senza endpoint vengono ignorate.
 
 ### Modelli di prompt personalizzato
 

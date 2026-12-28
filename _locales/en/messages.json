@@ -39,6 +39,10 @@
     "message": "Hide",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "Model:", "description": "Label for model selection" },
+  "modelCustom": { "message": "Custom endpoint", "description": "Custom endpoint selection" },
+  "errorSettingsNotLoaded": { "message": "Settings are still loading or could not be loaded. Try again after reloading the settings page.", "description": "Settings actions before settings load" },
+  "errorModelMigration": { "message": "Settings migration failed. Restart Thunderbird to retry before saving settings.", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API Endpoint:",
     "description": "Label for API endpoint input"

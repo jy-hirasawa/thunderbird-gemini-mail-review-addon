@@ -50,8 +50,10 @@ The temporary add-on is removed when Thunderbird restarts.
    - Find **Gemini Mail Review** in your add-ons list
    - Click **Options** or **Preferences**
    - Paste your API key
-   - (Optional) Customize the API endpoint URL if you want to use a different Gemini model
+   - Choose a model, or enter a custom API endpoint URL. Save the settings to apply it.
      - Default: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - Available models: `gemini-3.5-flash-lite` and `gemini-3.8-flash`.
+     - On update, the former default `gemini-2.5-flash` endpoint is migrated once; custom endpoints and other settings are preserved.
    - (Optional) Add custom prompt templates to customize how Gemini analyzes your emails
      - You can save up to 3 custom prompt templates with names
      - Each template will be available for selection when reviewing emails

@@ -75,9 +75,14 @@ https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:genera
 
 The manifest grants cross-origin requests only to `generativelanguage.googleapis.com`.
 
-To use a different model, select an available model ID from Google's [Gemini API model catalog](https://ai.google.dev/gemini-api/docs/models) and replace the model name in the endpoint.
+Choose a model in settings, or enter a custom endpoint using an available model ID from Google's [Gemini API model catalog](https://ai.google.dev/gemini-api/docs/models). Changing the model updates the endpoint; editing the endpoint updates the selection.
+The built-in choices are `gemini-3.5-flash-lite` (default) and `gemini-3.8-flash`. The deprecated `gemini-2.5-flash` remains only as the legacy ID recognized by migration.
 
 Users can configure the endpoint in the options page. If no custom endpoint is set, the default (gemini-3.5-flash-lite) is used automatically.
+On startup, the exact old default endpoint (`gemini-2.5-flash`) is migrated once, together with a migration marker in one storage write. Custom endpoints and other settings are preserved; a failed write is retried on the next startup. Settings cannot be saved until the migration succeeds.
+Cache keys include the configured endpoint, so results from a previous model are not reused after a model change. Legacy cache entries without endpoint metadata are ignored.
+
+To add or change a model, verify its ID and API support in Google's catalog, then update `GeminiModels.ids` in `background.js`. Update `defaultId` if the default changes, and add a separate versioned migration for any future default change; do not reuse the existing marker.
 
 ### Custom Prompt Templates
 
@@ -217,7 +222,7 @@ npm run start
 
 ### API Changes
 If Google changes the Gemini API:
-- Update endpoint in `popup.js` and `options.js`
+- Update the model definitions in `background.js`
 - Update request/response format as needed
 - Update error handling for new error codes
 - Test thoroughly before release
