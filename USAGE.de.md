@@ -213,14 +213,7 @@ Die KI-Analyse umfasst typischerweise:
 
 ## API-Nutzung und Limits
 
-Die kostenlose Stufe der Gemini API von Google umfasst:
-- 60 Anfragen pro Minute
-- Ausreichend für typische E-Mail-Nutzung
-
-Wenn Sie Limits überschreiten:
-- Sie sehen eine Fehlermeldung
-- Warten Sie eine Minute, bevor Sie es erneut versuchen
-- Erwägen Sie ein Upgrade Ihres API-Plans, falls erforderlich
+Die Ratenlimits variieren je nach Modell und Kontostufe und können sich ändern. Prüfen Sie bei einer Ratenbegrenzung die aktuellen [Ratenlimits der Gemini API](https://ai.google.dev/gemini-api/docs/rate-limits) und das Kontingent Ihres Kontos.
 
 ## Best Practices
 

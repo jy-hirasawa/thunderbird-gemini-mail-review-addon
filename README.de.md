@@ -27,7 +27,9 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 
 ### Anforderungen
 
-- Thunderbird 102.0 oder höher
+- Mindestversion für die Installation: Thunderbird 102.0 (Angabe im Manifest; keine Aussage, dass jede Thunderbird-Version praktisch getestet wurde)
+- Empfohlen: das neueste Wartungsupdate der Thunderbird-153-ESR-Reihe oder die neueste reguläre Version; siehe [Thunderbird-Versionshinweise](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Manifest Version 2 wird beibehalten
 - Ein Google Gemini API-Schlüssel (kostenlose Version verfügbar)
 
 ## Einrichtung
@@ -121,6 +123,7 @@ Die KI überprüft auf:
 ## Datenschutzhinweis
 
 Dieses Add-on sendet Ihren E-Mail-Inhalt zur Analyse an Google's Gemini API. Ihre E-Mails werden gemäß [Google's Datenschutzerklärung](https://policies.google.com/privacy) verarbeitet.
+Googles [Gemini-API-Bedingungen](https://ai.google.dev/gemini-api/terms) unterscheiden je nach Konto- und Abrechnungskonfiguration zwischen kostenloser Nutzung und kostenpflichtigen Diensten. Prüfen Sie die aktuellen Bedingungen für die auf Sie zutreffende Datenverarbeitung.
 
 **Sicherheitsfunktionen**:
 - API-Schlüssel und benutzerdefinierte Eingabeaufforderungen werden lokal mit AES-GCM-Verschlüsselung gespeichert

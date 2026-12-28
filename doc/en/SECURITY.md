@@ -134,7 +134,7 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
 
 ### Cache Security
 
-1. **Encryption** (NEW in v1.1)
+1. **Encryption**
    - Each response and timestamp is encrypted with AES-GCM using a key derived from the request hash
    - The hash is stored with the entry; encryption does not defend against profile access
 
@@ -171,7 +171,7 @@ This add-on stores the following data locally in Thunderbird's browser.storage.l
 
 - All data is stored locally in Thunderbird's profile directory
 - No data is transmitted to third parties except Google's Gemini API
-- **API key and custom prompts are now encrypted** (NEW in v1.1)
+- **API key and custom prompts are encrypted**
 - **Cached review responses and timestamps are encrypted**; cached responses can still contain personal information
 - Settings keys are derived from profile-specific identifiers; cache keys use the request hash
 
@@ -215,7 +215,7 @@ If you discover a security vulnerability in this add-on, please report it by:
 
 ### Browser Storage Security
 
-- **Encryption is now implemented** (NEW in v1.1)
+- **Encryption is implemented**
   - API keys and custom prompts are encrypted with AES-GCM
   - Cached responses are encrypted, but the request hash used to derive the key is stored with each cache entry
   - Encryption does not protect data from someone who can read the Thunderbird profile
@@ -288,3 +288,7 @@ If you discover a security vulnerability in this add-on, please report it by:
 - Both the settings connection test and email review use the same request code. The key is sent in the `x-goog-api-key` header, never in the URL. The connection test sends only a generic test prompt, not email content.
 - Requests and response-body reads time out after 30 seconds. Errors shown to users are generic localized messages; raw server responses, API keys, and email content are not included in error messages or request logs.
 - References: [Thunderbird supported WebExtension APIs](https://developer.thunderbird.net/add-ons/mailextensions/supported-webextension-api), [MDN storage security note](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/storage), and [Gemini API troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting). No portable OS-backed credential API for Thunderbird 102 MV2 was identified in the supported extension APIs; a native integration would require additional installation and permissions.
+
+## Google's Gemini API data handling
+
+Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) distinguish unpaid usage from paid services, and the applicable category depends on the Cloud project and billing status. The terms describe different handling of prompts and responses for these categories. Review the current terms and your account configuration before sending email content; this add-on cannot determine or guarantee how Google handles data for your account.

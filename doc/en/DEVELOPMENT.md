@@ -10,21 +10,20 @@ This is a Thunderbird add-on that integrates Google's Gemini AI to review emails
 ### Component Interaction Flow
 1. User composes email in Thunderbird
 2. User clicks "Gemini Mail Review" button in compose toolbar
-3. `popup.js` opens and immediately starts analysis:
-   - Retrieves API key and endpoint from local storage
-   - Fetches compose details (subject, recipients, body)
-   - Sanitizes content to prevent prompt injection
-   - Calls Gemini API with analysis prompt using configured endpoint
-   - Displays results in popup UI
-4. User reviews feedback and decides to edit or send
+3. `popup.js` opens the template and prompt editor; the user starts analysis explicitly
+4. The add-on prepares the request, applies the configured privacy filters, and shows a preview before sending when preview is enabled (the default)
+5. After approval, the request is sent to the configured Gemini endpoint and results are displayed as plain text. These measures reduce risk but do not prevent prompt injection or guarantee accurate AI output.
 
 ### File Structure
 ```
 ├── manifest.json          # Extension manifest
 ├── background.js          # Background script (minimal)
+├── crypto-utils.js        # Local encryption helpers
 ├── popup.html/css/js      # Main review interface
 ├── options.html/css/js    # Settings page
 ├── icons/                 # Extension icons
+├── scripts/               # Release/version utilities
+├── tests/                 # Automated Node.js tests
 ├── package.json           # Project metadata
 ├── README.md              # User documentation
 ├── USAGE.md               # Usage guide
@@ -39,28 +38,20 @@ This is a Thunderbird add-on that integrates Google's Gemini AI to review emails
    - Stored in browser.storage.local (not accessible to other extensions)
    - Sent via HTTP header, not URL parameter
    - Never logged or transmitted except to Google API
-   - Format validation before use
+   - Endpoint validation before use; API key validity is ultimately checked by Google
 
 2. **Content Sanitization**
-   - Maximum content length: 10,000 characters
    - Removal of potential injection patterns:
      - Instruction tags: `[INST]`, `[/INST]`
      - System tags: `<<SYS>>`, `<</SYS>>`
      - Markdown headers at line start
      - Code block delimiters
      - Horizontal rules
-   - Prevents prompt injection attacks
 
 3. **Type Safety**
    - Handles various recipient formats (array/string)
    - Defensive programming throughout
    - Comprehensive error handling
-
-### Security Scan Results
-- CodeQL: 0 alerts
-- No XSS vulnerabilities
-- No injection vulnerabilities
-- No credential exposure
 
 ## API Integration
 
@@ -178,7 +169,7 @@ The add-on supports up to 3 custom prompt templates that users can configure:
 
 1. **API Dependency**: Requires active internet connection and valid API key
 2. **No Attachment Analysis**: Cannot check actual attachment presence
-3. **Rate Limits**: Subject to Google's API rate limits (60 req/min on free tier)
+3. **Rate Limits**: Limits vary by model and account tier; see Google's [current rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
 4. **Plain Text Only**: Analyzes plain text body, not HTML formatting
 5. **No Real-time**: Analysis happens on-demand, not as you type
 6. **English Focused**: AI works best with English emails
@@ -193,10 +184,10 @@ The add-on supports up to 3 custom prompt templates that users can configure:
 
 ### Development Commands
 ```bash
-# Validate JavaScript syntax
-node --check *.js
+# Validate JavaScript syntax one file at a time
+for file in *.js; do node --check "$file"; done
 
-# Run release version tests
+# Run all automated tests
 npm test
 
 # Validate JSON
@@ -247,9 +238,10 @@ If Google changes the Gemini API:
 - Test thoroughly before release
 
 ### Browser Compatibility
-- Thunderbird 102+: Fully supported
-- Older versions: May lack compose API features
-- Test on multiple Thunderbird versions before release
+- Minimum installation version declared in the manifest: Thunderbird 102.0
+- Recommended: the latest maintenance update in the Thunderbird 153 ESR series or the latest regular release
+- Manifest Version 2 is retained. Static source review found no identified MV3-only dependency, but does not establish runtime compatibility.
+- Thunderbird 102, 153 ESR, and the latest regular release were not runtime-tested for this review. Consult [Thunderbird's supported WebExtension APIs](https://developer.thunderbird.net/add-ons/mailextensions/supported-webextension-api).
 
 ## Contributing Guidelines
 

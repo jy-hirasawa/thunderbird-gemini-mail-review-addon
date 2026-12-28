@@ -36,7 +36,9 @@ Google の Gemini AI を使用してメール送信前にチェックする Thun
 
 ### 必要要件
 
-- Thunderbird 102.0 以降
+- 最低インストールバージョン: Thunderbird 102.0（マニフェスト上の宣言であり、すべてのThunderbirdリリースで実機動作を確認したことを示すものではありません）
+- 推奨: Thunderbird 153 ESR系列の最新更新版、または最新の通常リリース版。[Thunderbirdリリースノート](https://www.thunderbird.net/en-US/thunderbird/releases/)を参照してください。
+- Manifest Version 2を継続しています
 - Google Gemini API キー（無料枠あり）
 
 ## セットアップ
@@ -132,6 +134,7 @@ AI は以下をレビューします：
 ## プライバシーに関する通知
 
 このアドオンは、分析のためにメールコンテンツを Google の Gemini API に送信します。メールは [Google のプライバシーポリシー](https://policies.google.com/privacy?hl=ja)に従って処理されます。
+Google の [Gemini API 利用規約](https://ai.google.dev/gemini-api/terms)では無償利用と有償サービスが区別され、適用区分はアカウントや課金設定によって異なります。ご自身に適用されるデータの取り扱いについて、最新の規約を確認してください。
 
 **セキュリティ機能**:
 - API キーとカスタムプロンプトは AES-GCM 暗号化でローカルに保存

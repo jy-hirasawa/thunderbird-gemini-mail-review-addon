@@ -26,7 +26,7 @@ Questo componente aggiuntivo memorizza i seguenti dati localmente in browser.sto
    - Fino a 3 modelli di prompt personalizzato con nomi e contenuto
    - Crittografati con la stessa chiave delle impostazioni usata per la chiave API
    - Stessa chiave di crittografia della chiave API
-   - Sanificati per prevenire attacchi di iniezione di prompt
+   - Vengono filtrati alcuni pattern noti; questo non previene tutti gli attacchi di prompt injection
    - Limitati a 100 caratteri per i nomi e 5.000 caratteri per il contenuto
    - I modelli non crittografati legacy vengono automaticamente migrati al prossimo salvataggio
 
@@ -278,3 +278,7 @@ Se scopri una vulnerabilità di sicurezza in questo componente aggiuntivo, segna
 - Le richieste sono limitate a HTTPS sulla porta 443 verso `generativelanguage.googleapis.com` e al percorso `/v1/models/{model}:generateContent`. Informazioni utente, parametri di query e frammenti vengono rifiutati; i reindirizzamenti non vengono seguiti.
 - Il test di connessione nelle impostazioni e la revisione delle e-mail usano lo stesso codice di richiesta. La chiave viene inviata nell'intestazione `x-goog-api-key`, mai nell'URL. Il test di connessione invia solo un prompt di prova generico, non il contenuto delle e-mail.
 - Le richieste e la lettura del corpo della risposta scadono dopo 30 secondi. Gli errori mostrati sono messaggi generici localizzati; le risposte grezze del server, le chiavi API e il contenuto delle e-mail non vengono inclusi nei messaggi di errore o nei log delle richieste.
+
+## Trattamento dei dati dell'API Gemini di Google
+
+I [termini dell'API Gemini di Google](https://ai.google.dev/gemini-api/terms) distinguono l'utilizzo gratuito dai servizi a pagamento. La categoria applicabile dipende, tra l'altro, dal progetto Cloud e dal relativo stato di fatturazione; i termini descrivono trattamenti diversi per prompt e risposte. Prima di inviare contenuti e-mail, consulta i termini aggiornati e la configurazione del tuo account. Questa estensione non può determinare né garantire il trattamento applicabile al tuo account.

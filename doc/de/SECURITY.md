@@ -278,3 +278,7 @@ Wenn Sie eine Sicherheitslücke in diesem Add-on entdecken, melden Sie sie bitte
 - Anfragen sind auf HTTPS über Port 443 an `generativelanguage.googleapis.com` und den Pfad `/v1/models/{model}:generateContent` beschränkt. Benutzerinformationen, Abfragezeichenfolgen und Fragmente werden abgelehnt; Weiterleitungen werden nicht verfolgt.
 - Verbindungstest in den Einstellungen und E-Mail-Prüfung verwenden denselben Anfragecode. Der Schlüssel wird im Header `x-goog-api-key`, niemals in der URL, gesendet. Der Verbindungstest sendet nur einen allgemeinen Testprompt und keine E-Mail-Inhalte.
 - Anfragen und das Lesen des Antworttexts haben ein Zeitlimit von 30 Sekunden. Angezeigte Fehler sind lokalisierte allgemeine Meldungen; rohe Serverantworten, API-Schlüssel und E-Mail-Inhalte erscheinen weder in Fehlermeldungen noch in Anfrageprotokollen.
+
+## Datenverarbeitung durch die Google Gemini API
+
+Googles [Gemini-API-Bedingungen](https://ai.google.dev/gemini-api/terms) unterscheiden zwischen kostenloser Nutzung und kostenpflichtigen Diensten. Welche Kategorie gilt, hängt unter anderem vom Cloud-Projekt und dessen Abrechnungsstatus ab; die Bedingungen beschreiben unterschiedliche Verarbeitung von Prompts und Antworten. Prüfen Sie vor dem Senden von E-Mail-Inhalten die aktuellen Bedingungen und Ihre Kontoeinstellungen. Dieses Add-on kann die für Ihr Konto geltende Datenverarbeitung weder feststellen noch garantieren.

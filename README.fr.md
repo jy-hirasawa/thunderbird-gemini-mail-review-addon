@@ -27,7 +27,9 @@ Une extension Thunderbird qui utilise l'IA Gemini de Google pour vérifier vos e
 
 ### Exigences
 
-- Thunderbird 102.0 ou ultérieur
+- Version minimale d’installation : Thunderbird 102.0 (déclaration du manifeste ; cela ne signifie pas que chaque version de Thunderbird a été testée en conditions réelles)
+- Recommandé : la dernière mise à jour de maintenance de la série Thunderbird 153 ESR ou la dernière version standard ; voir les [notes de version de Thunderbird](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Manifest Version 2 est conservé
 - Une clé API Google Gemini (version gratuite disponible)
 
 ## Configuration
@@ -121,6 +123,7 @@ L'IA vérifie:
 ## Avis de confidentialité
 
 Cette extension envoie le contenu de votre e-mail à l'API Gemini de Google pour analyse. Vos e-mails sont traités conformément à la [Politique de confidentialité de Google](https://policies.google.com/privacy).
+Les [conditions de l'API Gemini de Google](https://ai.google.dev/gemini-api/terms) distinguent l'utilisation gratuite des services payants selon la configuration du compte et de la facturation. Consultez les conditions en vigueur pour connaître le traitement des données applicable à votre cas.
 
 **Fonctionnalités de sécurité**:
 - Les clés API et les invites personnalisées sont stockées localement avec chiffrement AES-GCM

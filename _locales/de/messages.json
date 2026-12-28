@@ -203,6 +203,18 @@
     "message": "Benutzerdefinierte Eingabeaufforderungsvorlage auswählen:",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "Vorlage 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "Vorlage 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "Vorlage 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "E-Mail analysieren",
     "description": "Button text to start analysis"

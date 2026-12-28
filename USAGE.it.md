@@ -213,14 +213,7 @@ L'analisi dell'IA include tipicamente:
 
 ## Utilizzo e limiti dell'API
 
-Il piano gratuito dell'API Gemini di Google include:
-- 60 richieste al minuto
-- Sufficiente per un utilizzo tipico delle email
-
-Se superi i limiti:
-- Vedrai un messaggio di errore
-- Attendi un minuto prima di riprovare
-- Considera di aggiornare il tuo piano API se necessario
+I limiti di frequenza variano in base al modello e al livello dell'account e possono cambiare. Se una richiesta viene limitata, consulta i [limiti di frequenza attuali dell'API Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) e la quota del tuo account.
 
 ## Best practice
 

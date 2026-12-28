@@ -10,21 +10,20 @@ Questo è un componente aggiuntivo per Thunderbird che integra l'IA Gemini di Go
 ### Flusso di interazione dei componenti
 1. L'utente compone un'email in Thunderbird
 2. L'utente clicca sul pulsante "Gemini Mail Review" nella barra degli strumenti di composizione
-3. `popup.js` si apre e avvia immediatamente l'analisi:
-   - Recupera la chiave API e l'endpoint dall'archivio locale
-   - Recupera i dettagli della composizione (oggetto, destinatari, corpo)
-   - Sanifica il contenuto per prevenire l'iniezione di prompt
-   - Chiama l'API Gemini con il prompt di analisi tramite l'endpoint configurato
-   - Mostra i risultati nell'interfaccia utente del popup
-4. L'utente rivede il feedback e decide se modificare o inviare
+3. `popup.js` apre la selezione del modello e l'editor del prompt; l'utente avvia esplicitamente l'analisi
+4. L'estensione prepara la richiesta applicando i filtri privacy configurati e, se l'anteprima è attiva (impostazione predefinita), la mostra prima dell'invio
+5. Dopo l'approvazione, la richiesta viene inviata all'endpoint Gemini configurato e il risultato viene mostrato come testo semplice. Queste misure riducono i rischi, ma non impediscono la prompt injection né garantiscono l'accuratezza dei risultati AI.
 
 ### Struttura dei file
 ```
 ├── manifest.json          # Manifest dell'estensione
 ├── background.js          # Script in background (minimale)
+├── crypto-utils.js        # Utility per la crittografia locale
 ├── popup.html/css/js      # Interfaccia principale di revisione
 ├── options.html/css/js    # Pagina delle impostazioni
 ├── icons/                 # Icone dell'estensione
+├── scripts/               # Utility per versioni e release
+├── tests/                 # Test automatizzati Node.js
 ├── package.json           # Metadati del progetto
 ├── README.md              # Documentazione utente
 ├── USAGE.md               # Guida all'utilizzo
@@ -39,7 +38,7 @@ Questo è un componente aggiuntivo per Thunderbird che integra l'IA Gemini di Go
    - Memorizzata in browser.storage.local (non accessibile ad altre estensioni)
    - Inviata tramite intestazione HTTP, non parametro URL
    - Mai registrata o trasmessa tranne all'API Google
-   - Validazione del formato prima dell'uso
+   - Validazione dell'endpoint prima dell'uso; Google verifica in ultima istanza la validità della chiave API
 
 2. **Sanificazione del contenuto**
    - Lunghezza massima del contenuto: 10.000 caratteri
@@ -55,12 +54,6 @@ Questo è un componente aggiuntivo per Thunderbird che integra l'IA Gemini di Go
    - Gestisce vari formati di destinatari (array/stringa)
    - Programmazione difensiva ovunque
    - Gestione completa degli errori
-
-### Risultati dell'analisi di sicurezza
-- CodeQL: 0 alert
-- Nessuna vulnerabilità XSS
-- Nessuna vulnerabilità di iniezione
-- Nessuna esposizione di credenziali
 
 ## Integrazione API
 
@@ -172,7 +165,7 @@ Il componente aggiuntivo supporta fino a 3 modelli di prompt personalizzato che 
 
 1. **Dipendenza dall'API**: Richiede una connessione Internet attiva e una chiave API valida
 2. **Nessuna analisi degli allegati**: Non può verificare la presenza effettiva di allegati
-3. **Limiti di frequenza**: Soggetto ai limiti di frequenza dell'API Google (60 req/min sul piano gratuito)
+3. **Limiti di frequenza**: Variano in base al modello e al livello dell'account; consulta i [limiti attuali dell'API Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) di Google.
 4. **Solo testo normale**: Analizza il corpo in testo normale, non la formattazione HTML
 5. **Non in tempo reale**: L'analisi avviene su richiesta, non durante la digitazione
 6. **Orientato all'inglese**: L'IA funziona meglio con le email in inglese
@@ -188,7 +181,10 @@ Il componente aggiuntivo supporta fino a 3 modelli di prompt personalizzato che 
 ### Comandi di sviluppo
 ```bash
 # Validare la sintassi JavaScript
-node --check *.js
+for file in *.js; do node --check "$file"; done
+
+# Eseguire tutti i test automatizzati
+npm test
 
 # Validare JSON
 python3 -m json.tool manifest.json
@@ -222,9 +218,10 @@ Se Google modifica l'API Gemini:
 - Testa accuratamente prima del rilascio
 
 ### Compatibilità del browser
-- Thunderbird 102+: Completamente supportato
-- Versioni precedenti: Potrebbero mancare funzionalità dell'API di composizione
-- Testa su più versioni di Thunderbird prima del rilascio
+- Versione minima dichiarata nel manifest: Thunderbird 102.0
+- Consigliato: l'ultimo aggiornamento di manutenzione della serie Thunderbird 153 ESR oppure l'ultima versione regolare
+- Si mantiene Manifest Version 2. L'analisi statica del codice non ha rilevato dipendenze specifiche di MV3, ma non dimostra la compatibilità in esecuzione.
+- Thunderbird 102, 153 ESR e l'ultima versione regolare non sono stati testati realmente in questa verifica. Consulta le [API WebExtension supportate da Thunderbird](https://developer.thunderbird.net/add-ons/mailextensions/supported-webextension-api).
 
 ## Linee guida per i contributi
 

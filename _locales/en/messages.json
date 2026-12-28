@@ -203,6 +203,18 @@
     "message": "Select Custom Prompt Template:",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "Template 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "Template 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "Template 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "Analyze Email",
     "description": "Button text to start analysis"

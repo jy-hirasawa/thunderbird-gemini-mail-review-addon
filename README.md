@@ -36,7 +36,9 @@ The temporary add-on is removed when Thunderbird restarts.
 
 ### Requirements
 
-- Thunderbird 102.0 or later
+- Minimum install version: Thunderbird 102.0 (the manifest declaration; this is not a claim that every Thunderbird release has been runtime-tested)
+- Recommended: the latest maintenance update in the Thunderbird 153 ESR series, or the latest regular release; see [Thunderbird release notes](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Manifest Version 2 is retained
 - A Google Gemini API key (free tier available)
 
 ## Setup
@@ -132,6 +134,7 @@ The AI reviews for:
 ## Privacy Notice
 
 This add-on sends your email content to Google's Gemini API for analysis. Your emails are processed according to [Google's Privacy Policy](https://policies.google.com/privacy).
+Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) distinguish unpaid usage from paid services based on account and billing configuration; review the current terms for the data handling that applies to you.
 
 **Security Features**:
 - API keys and custom prompts are stored locally with AES-GCM encryption

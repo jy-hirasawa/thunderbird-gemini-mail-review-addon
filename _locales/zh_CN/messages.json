@@ -203,6 +203,18 @@
     "message": "选择自定义提示模板：",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "模板 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "模板 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "模板 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "分析电子邮件",
     "description": "Button text to start analysis"

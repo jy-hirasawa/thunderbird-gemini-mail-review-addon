@@ -213,14 +213,7 @@ L'analyse de l'IA comprend généralement :
 
 ## Utilisation et limites de l'API
 
-Le niveau gratuit de l'API Gemini de Google comprend :
-- 60 requêtes par minute
-- Suffisant pour une utilisation typique des e-mails
-
-Si vous dépassez les limites :
-- Vous verrez un message d'erreur
-- Attendez une minute avant de réessayer
-- Envisagez de mettre à niveau votre forfait API si nécessaire
+Les limites de débit varient selon le modèle et le niveau du compte et peuvent changer. En cas de limitation, consultez les [limites de débit actuelles de l’API Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) et le quota de votre compte.
 
 ## Meilleures pratiques
 

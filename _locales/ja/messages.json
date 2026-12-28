@@ -203,6 +203,18 @@
     "message": "カスタムプロンプトテンプレートを選択:",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "テンプレート 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "テンプレート 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "テンプレート 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "分析を実行",
     "description": "Button text to start analysis"

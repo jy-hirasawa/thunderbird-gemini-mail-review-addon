@@ -203,6 +203,18 @@
     "message": "Seleziona modello di prompt personalizzato:",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "Modello 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "Modello 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "Modello 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "Analizza email",
     "description": "Button text to start analysis"

@@ -27,7 +27,9 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 
 ### Requisiti
 
-- Thunderbird 102.0 o successivo
+- Versione minima di installazione: Thunderbird 102.0 (dichiarazione del manifest; non significa che ogni versione di Thunderbird sia stata testata realmente)
+- Consigliato: l'ultimo aggiornamento di manutenzione della serie Thunderbird 153 ESR oppure l'ultima versione regolare; consulta le [note di rilascio di Thunderbird](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Si mantiene Manifest Version 2
 - Una chiave API Google Gemini (disponibile gratuitamente)
 
 ## Configurazione
@@ -121,6 +123,7 @@ L'IA controlla:
 ## Informativa sulla privacy
 
 Questa estensione invia il contenuto delle tue email all'API Gemini di Google per l'analisi. Le tue email vengono elaborate secondo l'[Informativa sulla privacy di Google](https://policies.google.com/privacy).
+I [termini dell'API Gemini di Google](https://ai.google.dev/gemini-api/terms) distinguono l'utilizzo gratuito dai servizi a pagamento in base alla configurazione dell'account e della fatturazione. Consulta i termini aggiornati per conoscere il trattamento dei dati applicabile al tuo caso.
 
 **Funzionalità di sicurezza**:
 - Le chiavi API e i prompt personalizzati sono memorizzati localmente con crittografia AES-GCM
