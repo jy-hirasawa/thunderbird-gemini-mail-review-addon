@@ -73,9 +73,10 @@
 https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent
 ```
 
-如需使用其他模型，请从 Google 的 [Gemini API 模型目录](https://ai.google.dev/gemini-api/docs/models)中选择当前可用的模型 ID，并替换端点中的模型名称。
+请在设置中选择模型，或输入包含 Google [Gemini API 模型目录](https://ai.google.dev/gemini-api/docs/models)中可用模型 ID 的自定义端点。内置选项为 `gemini-3.5-flash-lite`（默认）和 `gemini-3.8-flash`；模型与端点会保持同步。`gemini-2.5-flash` 仅用于识别并迁移旧设置。
 
 用户可以在选项页面配置端点。如果未设置自定义端点，将自动使用默认端点（gemini-3.5-flash-lite）。
+启动时只会迁移与旧默认端点（`gemini-2.5-flash`）完全匹配的设置，且仅迁移一次；自定义端点和其他设置会保留。缓存键包含当前端点，因此不会重复使用其他模型的结果；没有端点信息的旧缓存也会忽略。
 
 ### 自定义提示模板
 

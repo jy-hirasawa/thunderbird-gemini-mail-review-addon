@@ -50,8 +50,10 @@ Google の Gemini AI を使用してメール送信前にチェックする Thun
    - アドオンリストで **Gemini Mail Review** を見つける
    - **オプション** または **設定** をクリック
    - API キーを貼り付ける
-   - （オプション）別の Gemini モデルを使用する場合は API エンドポイント URL をカスタマイズ
+   - モデルを選択するか、独自の API エンドポイント URL を入力し、設定を保存
      - デフォルト: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - 選択可能なモデル: `gemini-3.5-flash-lite` と `gemini-3.8-flash`
+     - 更新時に旧デフォルトの `gemini-2.5-flash` エンドポイントを一度だけ移行します。独自エンドポイントやその他の設定は保持されます。
    - （オプション）Gemini がメールを分析する方法をカスタマイズするためにカスタムプロンプトテンプレートを追加
      - 最大3つのカスタムプロンプトテンプレートを名前付きで保存できます
      - 各テンプレートはメールレビュー時に選択可能です

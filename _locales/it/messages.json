@@ -39,6 +39,10 @@
     "message": "Nascondi",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "Modello:", "description": "Label for model selection" },
+  "modelCustom": { "message": "Endpoint personalizzato", "description": "Custom endpoint selection" },
+  "errorSettingsNotLoaded": { "message": "Le impostazioni sono ancora in caricamento o non è stato possibile caricarle. Ricarica la pagina delle impostazioni e riprova.", "description": "Settings actions before settings load" },
+  "errorModelMigration": { "message": "Migrazione delle impostazioni non riuscita. Riavviare Thunderbird prima di salvare le impostazioni.", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "Endpoint API:",
     "description": "Label for API endpoint input"

@@ -33,6 +33,7 @@ function localizeUI() {
 
 const apiKeyInput = document.getElementById('api-key');
 const apiEndpointInput = document.getElementById('api-endpoint');
+const modelSelect = document.getElementById('gemini-model');
 const customPromptName1Input = document.getElementById('custom-prompt-name-1');
 const customPromptName2Input = document.getElementById('custom-prompt-name-2');
 const customPromptName3Input = document.getElementById('custom-prompt-name-3');
@@ -45,9 +46,10 @@ const saveButton = document.getElementById('save');
 const testButton = document.getElementById('test');
 const clearCacheButton = document.getElementById('clear-cache');
 const statusDiv = document.getElementById('status');
+let settingsLoaded = false;
+let modelMigrationSucceeded = false;
+let settingsLoadError = 'errorSettingsNotLoaded';
 
-// Default API endpoint
-const DEFAULT_API_ENDPOINT = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent';
 // Cache retention period constants
 const DEFAULT_CACHE_RETENTION_DAYS = 7;
 const MIN_CACHE_RETENTION_DAYS = 1;
@@ -99,7 +101,37 @@ function validateApiEndpoint(endpoint) {
 
 // Load saved settings
 async function loadSettings() {
+  settingsLoaded = false;
+  modelMigrationSucceeded = false;
+  settingsLoadError = 'errorSettingsNotLoaded';
+  saveButton.disabled = true;
+  testButton.disabled = true;
   try {
+    const background = await browser.runtime.getBackgroundPage();
+    if (!await background.modelMigration) {
+      settingsLoadError = 'errorModelMigration';
+      showStatus(browser.i18n.getMessage('errorModelMigration'), 'error');
+      return;
+    }
+    modelMigrationSucceeded = true;
+    const models = background.GeminiModels;
+    models.ids.forEach(id => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = id;
+      modelSelect.appendChild(option);
+    });
+    const customOption = document.createElement('option');
+    customOption.value = '';
+    customOption.textContent = browser.i18n.getMessage('modelCustom');
+    modelSelect.appendChild(customOption);
+    const syncModel = () => {
+      modelSelect.value = models.ids.find(id => models.endpoint(id) === apiEndpointInput.value.trim()) || '';
+    };
+    modelSelect.addEventListener('change', () => {
+      apiEndpointInput.value = modelSelect.value ? models.endpoint(modelSelect.value) : '';
+    });
+    apiEndpointInput.addEventListener('input', syncModel);
     const { 
       geminiApiKey, 
       geminiApiKeyEncrypted,
@@ -139,7 +171,9 @@ async function loadSettings() {
     }
     
     // Set API endpoint to saved value or default
-    apiEndpointInput.value = geminiApiEndpoint || DEFAULT_API_ENDPOINT;
+    apiEndpointInput.value = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
+      ? geminiApiEndpoint : models.endpoint(models.defaultId);
+    syncModel();
     
     // Try to load encrypted custom prompt templates first
     let templates = null;
@@ -177,13 +211,25 @@ async function loadSettings() {
     
     // Set cache retention days to saved value or default
     cacheRetentionInput.value = cacheRetentionDays ?? DEFAULT_CACHE_RETENTION_DAYS;
+    settingsLoaded = true;
+    saveButton.disabled = false;
+    testButton.disabled = false;
   } catch (error) {
     console.error('Error loading settings:', error);
+    saveButton.disabled = true;
+    testButton.disabled = true;
   }
+}
+
+function settingsReady() {
+  if (settingsLoaded && modelMigrationSucceeded) return true;
+  showStatus(browser.i18n.getMessage(settingsLoadError), 'error');
+  return false;
 }
 
 // Save settings
 async function saveSettings() {
+  if (!settingsReady()) return;
   const apiKey = apiKeyInput.value.trim();
   const apiEndpoint = apiEndpointInput.value.trim();
   const cacheRetentionDays = parseInt(cacheRetentionInput.value, 10);
@@ -252,6 +298,7 @@ async function saveSettings() {
 
 // Test API connection
 async function testConnection() {
+  if (!settingsReady()) return;
   const apiKey = apiKeyInput.value.trim();
   const apiEndpoint = apiEndpointInput.value.trim();
   

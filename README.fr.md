@@ -41,8 +41,9 @@ Une extension Thunderbird qui utilise l'IA Gemini de Google pour vérifier vos e
    - Trouvez **Gemini Mail Review** dans votre liste d'extensions
    - Cliquez sur **Options** ou **Préférences**
    - Collez votre clé API
-   - (Optionnel) Personnalisez l'URL du point de terminaison de l'API si vous souhaitez utiliser un modèle Gemini différent
+   - Sélectionnez un modèle ou saisissez un point de terminaison API personnalisé, puis enregistrez les paramètres
      - Par défaut: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - Modèles disponibles : `gemini-3.5-flash-lite` et `gemini-3.8-flash`. L'ancien modèle par défaut `gemini-2.5-flash` est migré une fois lors de la mise à jour; les points de terminaison personnalisés et les autres paramètres sont conservés.
    - (Optionnel) Ajoutez des modèles d'invite personnalisée pour personnaliser la façon dont Gemini analyse vos e-mails
      - Vous pouvez enregistrer jusqu'à 3 modèles d'invite personnalisée avec des noms
      - Chaque modèle sera disponible à la sélection lors de la vérification des e-mails

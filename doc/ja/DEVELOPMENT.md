@@ -75,9 +75,14 @@ https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:genera
 
 マニフェストでは、クロスオリジンリクエスト先を `generativelanguage.googleapis.com` のみに許可しています。
 
-別のモデルを使用する場合は、Google の [Gemini API モデル一覧](https://ai.google.dev/gemini-api/docs/models)から利用可能なモデル ID を選び、エンドポイント内のモデル名を置き換えてください。
+設定画面でモデルを選択するか、Google の [Gemini API モデル一覧](https://ai.google.dev/gemini-api/docs/models)のモデル ID を使った独自エンドポイントを入力します。モデルの選択とエンドポイントの編集は相互に反映されます。
+選択肢は `gemini-3.5-flash-lite`（デフォルト）と `gemini-3.8-flash` です。廃止された `gemini-2.5-flash` は旧設定の移行時にのみ認識します。
 
 ユーザーはオプションページでエンドポイントを設定できます。カスタムエンドポイントが設定されていない場合、デフォルト（gemini-3.5-flash-lite）が自動的に使用されます。
+起動時に旧デフォルト（`gemini-2.5-flash`）と完全一致するエンドポイントのみを一度移行し、移行済みマーカーと共に保存します。独自エンドポイントやその他の設定は保持され、保存に失敗した場合は次回起動時に再試行します。移行が成功するまで設定を保存することはできません。
+キャッシュキーには設定中のエンドポイントが含まれるため、モデル変更後に以前のモデルの結果は再利用されません。エンドポイント情報のない旧キャッシュも参照しません。
+
+モデルの追加・変更時は Google の一覧で ID と API 対応を確認し、`background.js` の `GeminiModels.ids` を更新してください。デフォルト変更時は `defaultId` を更新し、既存マーカーを再利用せず、新しいバージョンの移行処理を追加してください。
 
 ### カスタムプロンプトテンプレート
 
@@ -236,7 +241,7 @@ sha256sum --check SHA256SUMS
 
 ### API の変更
 Google が Gemini API を変更した場合：
-- `popup.js` と `options.js` のエンドポイントを更新
+- `background.js` のモデル定義を更新
 - 必要に応じてリクエスト/レスポンス形式を更新
 - 新しいエラーコードのエラー処理を更新
 - リリース前に徹底的にテスト
@@ -255,6 +260,14 @@ Google が Gemini API を変更した場合：
 5. CodeQL セキュリティスキャンを実行
 6. 動作が変更された場合はドキュメントを更新
 7. Thunderbird で手動テスト
+
+## ブランチとリリースのフロー
+
+- Issue ごとの Pull Request は `develop` に作成し、`develop` にマージします。
+- 統合と動作確認が完了した後、`develop` を `main` にマージしてリリースします。
+- `main`、`master`、`develop` 向けの Pull Request、これらのブランチへの push、およびワークフローの手動実行では XPI をビルドします。ビルドワークフローは XPI を Actions のアーティファクトとしてアップロードするため、ワークフロー実行ページの **Artifacts** からダウンロードできます。
+- 自動リリースは `main` への push が成功した場合にのみ実行されます。通常のフローでは、これは確認済みの変更を `main` にマージした際の push です。ただし、ワークフロー自体はマージと直接 push を区別できないため、リポジトリのブランチルールで直接 push を禁止する必要があります。
+- 手動実行、および `develop` または `master` のビルドではリリースされません。
 
 ## ライセンス
 MIT ライセンス - LICENSE ファイルを参照

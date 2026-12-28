@@ -1,0 +1,235 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const { webcrypto } = require('node:crypto');
+
+const root = path.join(__dirname, '..');
+const source = name => fs.readFileSync(path.join(root, name), 'utf8');
+const endpoint = id => `https://generativelanguage.googleapis.com/v1/models/${id}:generateContent`;
+const oldEndpoint = endpoint('gemini-2.5-flash');
+const defaultEndpoint = endpoint('gemini-3.5-flash-lite');
+const flash38Endpoint = endpoint('gemini-3.8-flash');
+
+async function startup(data, failWrite = false) {
+  const writes = [];
+  const storage = {
+    async get() { return { ...data }; },
+    async set(values) {
+      writes.push(values);
+      if (failWrite) throw new Error('storage unavailable');
+      Object.assign(data, values);
+    },
+    async remove(keys) { keys.forEach(key => delete data[key]); }
+  };
+  const browser = {
+    storage: { local: storage },
+    runtime: { onInstalled: { addListener() {} } },
+    composeAction: { onClicked: { addListener() {} } }
+  };
+  const context = vm.createContext({ browser, console: { log() {}, error() {} } });
+  vm.runInContext(source('background.js'), context);
+  await context.modelMigration;
+  return { context, browser, writes };
+}
+
+test('migration is atomic, preserves settings, and runs once', async () => {
+  const data = { geminiApiEndpoint: oldEndpoint, geminiApiKey: 'key', cacheRetentionDays: 42 };
+  const first = await startup(data);
+  assert.equal(first.writes.length, 1);
+  assert.equal(data.geminiApiEndpoint, defaultEndpoint);
+  assert.equal(data.geminiModelMigrationV1, true);
+  assert.equal(data.geminiApiKey, 'key');
+  assert.equal(data.cacheRetentionDays, 42);
+  data.geminiApiEndpoint = oldEndpoint;
+  const second = await startup(data);
+  assert.equal(second.writes.length, 0);
+  assert.equal(data.geminiApiEndpoint, oldEndpoint);
+});
+
+test('fresh, custom, and malformed values are not overwritten', async () => {
+  for (const value of [undefined, '', null, 123, 'https://example.com/custom']) {
+    const data = { geminiApiEndpoint: value };
+    const { context } = await startup(data);
+    assert.equal(data.geminiApiEndpoint, value);
+    assert.equal(data.geminiModelMigrationV1, true);
+    assert.equal(context.GeminiModels.endpoint(context.GeminiModels.defaultId), defaultEndpoint);
+  }
+});
+
+test('failed migration preserves settings and retries at next startup', async () => {
+  const data = { geminiApiEndpoint: oldEndpoint, geminiApiKey: 'key' };
+  await startup(data, true);
+  assert.deepEqual(data, { geminiApiEndpoint: oldEndpoint, geminiApiKey: 'key' });
+  await startup(data);
+  assert.equal(data.geminiApiEndpoint, defaultEndpoint);
+});
+
+test('options synchronize model and endpoint and use it in the connection test', async () => {
+  const data = { geminiApiKey: 'x'.repeat(39) };
+  const { context: background, browser } = await startup(data);
+  const elements = {};
+  function element(id) {
+    return elements[id] ||= {
+      value: '', type: 'text', classList: { add() {}, remove() {} },
+      listeners: {}, children: [],
+      addEventListener(event, handler) { this.listeners[event] = handler; },
+      appendChild(child) { this.children.push(child); },
+      getAttribute() { return null; }
+    };
+  }
+  const document = {
+    getElementById: element,
+    createElement: () => element(`option-${Math.random()}`),
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    addEventListener() {}
+  };
+  let fetched;
+  browser.runtime.getBackgroundPage = async () => background;
+  browser.i18n = { getMessage: id => id };
+  const context = vm.createContext({
+    browser, document, URL, console, setTimeout() {},
+    window: { CryptoUtils: { encryptSettings: async value => value } },
+    fetch: async url => {
+      fetched = url;
+      return { ok: true, json: async () => ({ candidates: [{}] }) };
+    }
+  });
+  vm.runInContext(source('options.js'), context);
+  await context.saveSettings();
+  assert.equal(data.geminiApiEndpoint, undefined);
+  assert.equal(element('status').textContent, 'errorSettingsNotLoaded');
+  await context.loadSettings();
+  assert.equal(element('gemini-model').value, 'gemini-3.5-flash-lite');
+  const modelIds = element('gemini-model').children.map(option => option.value);
+  assert.deepEqual(modelIds, ['gemini-3.5-flash-lite', 'gemini-3.8-flash', '']);
+  element('gemini-model').value = 'gemini-3.8-flash';
+  element('gemini-model').listeners.change();
+  assert.equal(element('api-endpoint').value, flash38Endpoint);
+  await context.testConnection();
+  assert.equal(fetched, flash38Endpoint);
+  await context.saveSettings();
+  assert.equal(data.geminiApiEndpoint, flash38Endpoint);
+  element('api-endpoint').value = 'https://generativelanguage.googleapis.com/custom';
+  element('api-endpoint').listeners.input();
+  assert.equal(element('gemini-model').value, '');
+  element('api-endpoint').value = defaultEndpoint;
+  element('api-endpoint').listeners.input();
+  assert.equal(element('gemini-model').value, 'gemini-3.5-flash-lite');
+  background.modelMigration = Promise.resolve(false);
+  element('save').disabled = true;
+  element('test').disabled = true;
+  await context.loadSettings();
+  assert.equal(element('save').disabled, true);
+  assert.equal(element('test').disabled, true);
+  assert.equal(element('status').textContent, 'errorModelMigration');
+  element('api-key').value = 'x'.repeat(39);
+  element('api-endpoint').value = defaultEndpoint;
+  element('cache-retention-days').value = '7';
+  let blockedRequests = 0;
+  context.fetch = async () => { blockedRequests++; };
+  await element('api-key').listeners.keypress({ key: 'Enter' });
+  await context.saveSettings();
+  await context.testConnection();
+  assert.equal(data.geminiApiEndpoint, flash38Endpoint);
+  assert.equal(blockedRequests, 0);
+});
+
+test('popup scopes cache by endpoint and sends selected endpoint for email review', async () => {
+  const selectedEndpoint = endpoint('gemini-3.8-flash');
+  const data = {
+    geminiApiKey: 'x'.repeat(39),
+    geminiApiEndpoint: selectedEndpoint,
+    geminiCache: {},
+    lastCheckedHashes: {
+      '42': { hash: 'old-cache-id', apiEndpoint: defaultEndpoint, version: 1 }
+    }
+  };
+  let migrationSucceeded = true;
+  const browser = {
+    storage: {
+      local: {
+        async get(keys) {
+          const names = Array.isArray(keys) ? keys : [keys];
+          return Object.fromEntries(names.map(key => [key, data[key]]));
+        },
+        async set(values) { Object.assign(data, values); },
+        async remove(keys) { keys.forEach(key => delete data[key]); }
+      },
+      onChanged: { addListener() {} }
+    },
+    runtime: {
+      async getBackgroundPage() {
+        return {
+          modelMigration: Promise.resolve(migrationSucceeded),
+          GeminiModels: { defaultId: 'gemini-3.5-flash-lite', endpoint }
+        };
+      }
+    },
+    i18n: { getMessage: id => id }
+  };
+  const elements = {};
+  const element = id => elements[id] ||= {
+    value: '', textContent: '', style: { display: '' },
+    addEventListener() {}, classList: { add() {}, remove() {} }
+  };
+  const document = {
+    getElementById: element,
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    addEventListener() {}
+  };
+  const displayed = [];
+  const errors = [];
+  let requestedEndpoint;
+  const context = vm.createContext({
+    browser, document, console, crypto: webcrypto, TextEncoder, URL, URLSearchParams,
+    window: {
+      location: { search: '' },
+      CryptoUtils: {
+        async encryptCacheData(value) { return JSON.stringify(value); },
+        async decryptCacheData(value) { return JSON.parse(value); },
+        async decryptSettings(value) { return value; }
+      }
+    },
+    fetch: async url => {
+      requestedEndpoint = url;
+      return {
+        ok: true,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'review' }] } }] })
+      };
+    },
+    setTimeout() {}
+  });
+  vm.runInContext(source('popup.js'), context);
+  context.getCurrentComposeTab = async () => ({ id: 42 });
+  context.getComposeDetails = async () => ({ subject: 'subject', to: 'to', plainTextBody: 'body' });
+  context.displayResults = (...args) => displayed.push(args);
+  context.displayError = message => errors.push(message);
+  const emailId = await context.generateEmailId({ subject: 'subject', to: 'to', body: 'body' });
+  const oldCacheId = await context.generateModelCacheId(emailId, oldEndpoint);
+  const defaultCacheId = await context.generateModelCacheId(emailId, defaultEndpoint);
+  data.geminiCache[oldCacheId] = JSON.stringify({
+    response: 'obsolete review', timestamp: Date.now(), customPrompt: ''
+  });
+  data.geminiCache[defaultCacheId] = JSON.stringify({
+    response: 'previous model review', timestamp: Date.now(), customPrompt: ''
+  });
+  data.lastCheckedHashes['42'].hash = defaultCacheId;
+  await context.checkForCachedResults();
+  assert.equal(displayed.length, 0);
+  await context.analyzeEmail();
+  assert.equal(requestedEndpoint, selectedEndpoint);
+  assert.equal(displayed.at(-1)[0], 'review');
+  const newCacheId = await context.generateModelCacheId(emailId, selectedEndpoint);
+  assert.notEqual(newCacheId, defaultCacheId);
+  assert.notEqual(newCacheId, oldCacheId);
+  assert.ok(data.geminiCache[newCacheId]);
+  migrationSucceeded = false;
+  assert.equal(await context.checkForCachedResults(), false);
+  await context.analyzeEmail();
+  assert.deepEqual(errors, ['errorModelMigration', 'errorModelMigration']);
+  assert.equal(requestedEndpoint, selectedEndpoint);
+});
