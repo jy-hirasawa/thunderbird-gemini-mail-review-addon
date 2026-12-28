@@ -225,7 +225,7 @@ npm run start
 
 ### GitHub Actions and Releases
 
-The `Build and Release` workflow validates release-version logic, packages the add-on from an explicit file allowlist, and uploads the XPI with its `SHA256SUMS` file. Pull requests and manual runs only build an artifact. A push to `main` or `master` also creates a GitHub Release.
+The `Build and Release` workflow runs the automated tests, packages the add-on from an explicit file allowlist, and uploads the XPI with its `SHA256SUMS` file. Pull requests, manual runs, and pushes to `develop` or `master` only build an artifact. Only a successful build from a push to `main` creates a GitHub Release.
 
 External Actions are pinned to full commit SHAs from their official repositories, with the corresponding release version in a comment. Dependabot checks GitHub Actions weekly and may propose version updates; review those updates before merging. Workflow permissions default to `contents: read`; only the release job receives `contents: write`, and its token is not exposed to pull-request code.
 

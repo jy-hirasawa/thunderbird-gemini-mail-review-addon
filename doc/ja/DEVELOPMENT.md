@@ -225,7 +225,7 @@ npm run start
 
 ### GitHub Actions とリリース
 
-`Build and Release` ワークフローはリリースバージョンのロジックを検証し、明示的なファイル許可リストからアドオンをパッケージ化して、XPI と `SHA256SUMS` を含む成果物をアップロードします。Pull Request と手動実行では成果物のビルドのみを行い、`main` または `master` への push では GitHub Release も作成します。
+`Build and Release` ワークフローは自動テストを実行し、明示的なファイル許可リストからアドオンをパッケージ化して、XPI と `SHA256SUMS` を含む成果物をアップロードします。Pull Request、手動実行、および `develop` または `master` への push では成果物のビルドのみを行います。GitHub Release は `main` への push でビルドが成功した場合にのみ作成します。
 
 外部 Action は公式リポジトリ由来の完全なコミット SHA に固定し、コメントに対応するリリースバージョンを記載します。Dependabot は GitHub Actions の更新を週次で確認し、更新候補を Pull Request として提案します。マージ前に内容を確認してください。ワークフローの権限は `contents: read` を既定とし、`contents: write` はリリースジョブだけに付与します。Pull Request のコードにリリース用トークンは渡されません。
 
