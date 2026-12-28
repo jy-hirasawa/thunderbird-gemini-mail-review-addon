@@ -90,7 +90,7 @@ Das Add-on speichert Gemini-Antworten intelligent zwischen, um:
 
 **Wie Caching funktioniert:**
 - Jede Prüfung wird anhand eines Hashes des exakten verarbeiteten Prompts, des Modell-Endpunkts und eines Fingerabdrucks der Datenschutz-/Prompt-Konfiguration identifiziert; geänderte Prompts, Modelle oder diese Einstellungen verwenden daher nicht versehentlich ein anderes Ergebnis
-- Bei der ersten Cache-Nutzung nach diesem Datenschutzupdate werden alte Cache-Einträge und Tab-Hashes einmalig gelöscht, da die vorherigen Schlüssel ein anderes Anfrageformat verwendeten
+- Bei der ersten Cache-Nutzung nach diesem Datenschutzupdate werden alte Cache-Einträge und Tab-Hashes einmalig gelöscht, da die vorherigen Schlüssel ein anderes Anfrageformat verwendeten. Die Prüfung, bei der diese Migration stattfindet, wird absichtlich nicht zwischengespeichert; führen Sie die Prüfung erneut aus, damit das Ergebnis im Cache gespeichert werden kann.
 - Jede Verfassen-Registerkarte verfolgt den zuletzt analysierten Inhalt, um Änderungen zu erkennen
 - Wenn Sie dieselbe E-Mail erneut analysieren, wird die zwischengespeicherte Antwort sofort angezeigt
 - **Wenn Sie die E-Mail bearbeiten und erneut überprüfen:**

@@ -381,7 +381,7 @@ test('cache disabled skips reads and an in-flight save cannot recreate cache aft
   const started = new Promise(resolve => { encryptionStarted = resolve; });
   const encryption = new Promise(resolve => { finishEncryption = resolve; });
   const active = loadPopup({
-    data: { cacheEnabled: true, geminiCache: {} },
+    data: { cacheEnabled: true, geminiCache: {}, privacyCacheSchemaVersion: 2 },
     cryptoUtils: {
       async encryptCacheData(value) {
         encryptionStarted();
@@ -827,7 +827,7 @@ test('concurrent popup schema migrations cannot erase cache writes', async () =>
   assert.deepEqual(Object.keys(data.geminiCache).sort(), ['first', 'second']);
 });
 
-test('the first review after schema migration can still populate the cache', async () => {
+test('a review that migrates the cache schema defers cache use until the next review', async () => {
   const endpoint = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent';
   const data = {
     cacheEnabled: true,
@@ -867,6 +867,11 @@ test('the first review after schema migration can still populate the cache', asy
 
   assert.equal(requests, 1);
   assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.deepEqual(data.geminiCache, undefined);
+  assert.deepEqual(data.lastCheckedHashes, undefined);
+
+  await popup.context.analyzeEmail(false, true);
+  assert.equal(requests, 2);
   assert.equal(Object.keys(data.geminiCache).length, 1);
   assert.equal(Object.keys(data.lastCheckedHashes).length, 1);
 });
@@ -910,4 +915,10 @@ test('schema migration does not recreate cache after an external disable', async
   assert.equal(data.geminiCache, undefined);
   assert.equal(data.lastCheckedHashes, undefined);
   assert.equal(data.privacyCacheSchemaVersion, undefined);
+
+  data.cacheEnabled = true;
+  await popup.context.ensureCurrentCacheSchema();
+  assert.equal(data.privacyCacheSchemaVersion, 2);
+  assert.equal(data.geminiCache, undefined);
+  assert.equal(data.lastCheckedHashes, undefined);
 });

@@ -90,7 +90,7 @@ L'extension met intelligemment en cache les réponses de Gemini pour:
 
 **Comment fonctionne la mise en cache:**
 - Chaque révision est identifiée par un hachage du prompt traité exact, du point de terminaison du modèle et d'une empreinte de la configuration de confidentialité et des prompts personnalisés ; les changements de prompt, de modèle ou de ces paramètres ne réutilisent donc pas un résultat différent
-- À la première utilisation du cache après cette mise à jour de confidentialité, les anciennes entrées et les hachages d'onglet sont effacés une fois, car les anciennes clés utilisaient un autre format de requête
+- À la première utilisation du cache après cette mise à jour de confidentialité, les anciennes entrées et les hachages d'onglet sont effacés une fois, car les anciennes clés utilisaient un autre format de requête. La révision qui déclenche cette migration n'est volontairement pas mise en cache ; relancez-la pour que son résultat soit enregistré.
 - Chaque onglet de rédaction suit le dernier contenu analysé pour détecter les changements
 - Si vous analysez à nouveau le même e-mail, la réponse mise en cache est affichée instantanément
 - **Si vous modifiez l'e-mail et le vérifiez à nouveau:**

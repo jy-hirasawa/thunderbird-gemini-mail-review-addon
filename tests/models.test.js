@@ -184,6 +184,29 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
     }
   };
   let migrationSucceeded = true;
+  let cacheMutationQueue = Promise.resolve();
+  let cacheWriteGeneration = 0;
+  const storageChangeListeners = [];
+  const notifyStorageChanged = changes => {
+    for (const listener of storageChangeListeners) listener(changes, 'local');
+  };
+  const withCacheMutation = operation => {
+    const result = cacheMutationQueue.then(operation);
+    cacheMutationQueue = result.catch(() => {});
+    return result;
+  };
+  const invalidateCacheWrites = () => ++cacheWriteGeneration;
+  storageChangeListeners.push(changes => {
+    if ((changes.geminiCache && changes.geminiCache.newValue === undefined) ||
+        (changes.lastCheckedHashes && changes.lastCheckedHashes.newValue === undefined) ||
+        ['cacheEnabled', 'cacheRetentionDays', 'geminiApiEndpoint',
+          'excludeRecipients', 'excludeQuotedText', 'excludeSignature',
+          'maskEmailAddresses', 'maskPhoneNumbers', 'previewBeforeSend',
+          'customPrompt', 'customPromptTemplates', 'customPromptTemplatesEncrypted']
+          .some(key => changes[key])) {
+      invalidateCacheWrites();
+    }
+  });
   const browser = {
     storage: {
       local: {
@@ -191,15 +214,34 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
           const names = Array.isArray(keys) ? keys : [keys];
           return Object.fromEntries(names.map(key => [key, data[key]]));
         },
-        async set(values) { Object.assign(data, values); },
-        async remove(keys) { keys.forEach(key => delete data[key]); }
+        async set(values) {
+          const changes = {};
+          for (const [key, value] of Object.entries(values)) {
+            if (data[key] !== value) changes[key] = { oldValue: data[key], newValue: value };
+          }
+          Object.assign(data, values);
+          if (Object.keys(changes).length) notifyStorageChanged(changes);
+        },
+        async remove(keys) {
+          const changes = {};
+          for (const key of keys) {
+            if (Object.hasOwn(data, key)) {
+              changes[key] = { oldValue: data[key], newValue: undefined };
+              delete data[key];
+            }
+          }
+          if (Object.keys(changes).length) notifyStorageChanged(changes);
+        }
       },
-      onChanged: { addListener() {} }
+      onChanged: { addListener(listener) { storageChangeListeners.push(listener); } }
     },
     runtime: {
       async getBackgroundPage() {
         return {
           modelMigration: Promise.resolve(migrationSucceeded),
+          withCacheMutation,
+          getCacheWriteGeneration: () => cacheWriteGeneration,
+          invalidateCacheWrites,
           GeminiModels: { defaultId: 'gemini-3.5-flash-lite', endpoint },
           GeminiApi: {
             validateEndpoint: url => url === selectedEndpoint

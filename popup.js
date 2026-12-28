@@ -86,38 +86,32 @@ async function ensureCurrentCacheSchema() {
         background = await browser.runtime?.getBackgroundPage?.();
       } catch (error) {}
       const backgroundGeneration = background?.getCacheWriteGeneration?.();
-      const { privacyCacheSchemaVersion, geminiCache, lastCheckedHashes } =
-        await browser.storage.local.get([
-          'privacyCacheSchemaVersion', 'geminiCache', 'lastCheckedHashes'
-        ]);
+      const { privacyCacheSchemaVersion } =
+        await browser.storage.local.get('privacyCacheSchemaVersion');
       if (privacyCacheSchemaVersion === CURRENT_CACHE_SCHEMA_VERSION) {
-        return { migrated: false, invalidationCount: 0 };
+        return { migrated: false, skipped: false };
       }
       if (!await isCacheEnabled() ||
           !cacheWriteIsCurrent(localGeneration, backgroundGeneration, background)) {
-        return { migrated: false, invalidationCount: 0 };
+        return { migrated: false, skipped: true };
       }
-      const invalidationCount =
-        geminiCache === undefined && lastCheckedHashes === undefined ? 0 : 1;
       await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
       await browser.storage.local.set({
         privacyCacheSchemaVersion: CURRENT_CACHE_SCHEMA_VERSION
       });
-      return { migrated: true, invalidationCount };
+      return { migrated: true, skipped: false };
     });
-    cacheSchemaReady = migration.then(() => {}).catch(error => {
+    cacheSchemaReady = migration.then(result => {
+      if (result.skipped) cacheSchemaReady = null;
+      return result;
+    }).catch(error => {
       cacheSchemaReady = null;
       throw error;
     });
-    try {
-      return await migration;
-    } catch (error) {
-      await cacheSchemaReady.catch(() => {});
-      throw error;
-    }
+    return cacheSchemaReady;
   }
   await cacheSchemaReady;
-  return { migrated: false, invalidationCount: 0 };
+  return { migrated: false, skipped: false };
 }
 
 async function prepareCacheAccess(writeGeneration, backgroundWriteGeneration, background) {
@@ -125,8 +119,6 @@ async function prepareCacheAccess(writeGeneration, backgroundWriteGeneration, ba
     writeGeneration, backgroundWriteGeneration, background
   )) return null;
 
-  const localGenerationBeforeSchema = cacheWriteGeneration;
-  const backgroundGenerationBeforeSchema = background?.getCacheWriteGeneration?.();
   let migration;
   try {
     migration = await ensureCurrentCacheSchema();
@@ -134,19 +126,7 @@ async function prepareCacheAccess(writeGeneration, backgroundWriteGeneration, ba
     return null;
   }
 
-  if (migration.migrated) {
-    const nextBackgroundGeneration = background?.getCacheWriteGeneration?.();
-    const expectedInvalidations = migration.invalidationCount;
-    if (cacheWriteGeneration !== localGenerationBeforeSchema + expectedInvalidations ||
-        (typeof backgroundGenerationBeforeSchema === 'number' &&
-          nextBackgroundGeneration !== backgroundGenerationBeforeSchema + expectedInvalidations)) {
-      return null;
-    }
-    return {
-      writeGeneration: cacheWriteGeneration,
-      backgroundWriteGeneration: nextBackgroundGeneration
-    };
-  }
+  if (migration.migrated || migration.skipped) return null;
 
   if (!await cacheAccessIsCurrent(
     writeGeneration, backgroundWriteGeneration, background
@@ -191,6 +171,10 @@ async function getCacheTTL() {
 // Listen for storage changes to invalidate cached TTL
 browser.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === 'local') {
+    if (changes.privacyCacheSchemaVersion &&
+        changes.privacyCacheSchemaVersion.newValue !== CURRENT_CACHE_SCHEMA_VERSION) {
+      cacheSchemaReady = null;
+    }
     if (['cacheEnabled', 'cacheRetentionDays', 'geminiApiEndpoint',
       'excludeRecipients', 'excludeQuotedText', 'excludeSignature',
       'maskEmailAddresses', 'maskPhoneNumbers', 'previewBeforeSend',

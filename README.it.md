@@ -90,7 +90,7 @@ L'estensione memorizza intelligentemente le risposte di Gemini per:
 
 **Come funziona la cache:**
 - Ogni revisione è identificata da un hash del prompt elaborato esatto, dell'endpoint del modello e di un'impronta della configurazione privacy e dei prompt personalizzati; modifiche al prompt, al modello o a queste impostazioni non riutilizzano quindi un risultato non pertinente
-- Al primo utilizzo della cache dopo questo aggiornamento privacy, le vecchie voci e gli hash delle schede vengono eliminati una sola volta perché le chiavi precedenti usavano un formato di richiesta diverso
+- Al primo utilizzo della cache dopo questo aggiornamento privacy, le vecchie voci e gli hash delle schede vengono eliminati una sola volta perché le chiavi precedenti usavano un formato di richiesta diverso. La revisione che avvia questa migrazione non viene volutamente memorizzata nella cache; ripetila per salvare il risultato.
 - Ogni scheda di composizione tiene traccia dell'ultimo contenuto analizzato per rilevare le modifiche
 - Se analizzi di nuovo la stessa email, viene mostrata istantaneamente la risposta dalla cache
 - **Se modifichi l'email e la controlli di nuovo:**

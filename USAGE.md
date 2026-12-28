@@ -102,7 +102,7 @@ These filters use conservative heuristics and can miss personal or confidential 
 
 When caching is enabled (default), only the encrypted Gemini response and timestamp are stored, not the original email body or custom prompt. A response can itself contain personal or confidential information. Disabling caching removes existing cache data and tab hashes; turning it on later starts with an empty cache. You can also use **Clear All Cached Data** in Settings. Cache entries expire according to the configured retention period.
 
-The first cache use after this update clears legacy cache entries and tab hashes once because the previous cache keys used a different request format.
+The first cache use after this update clears legacy cache entries and tab hashes once because the previous cache keys used a different request format. The operation performing migration does not use or save cache, so a review may need another request before it is cached.
 
 ## Example Use Cases
 

@@ -101,6 +101,7 @@ The add-on intelligently caches Gemini responses to:
 **How caching works:**
 - Each review is identified by a hash incorporating the processed prompt, model endpoint, and privacy and custom-prompt settings, so changed settings do not reuse an unrelated result
 - On the first use after this privacy update, legacy cache entries and tab hashes are cleared because their keys used the previous request format
+- The operation that performs this migration does not use or save cache; a review may require another request before it is cached
 - Each compose tab tracks the last analyzed content to detect changes
 - If you analyze the same email again, the cached response is shown instantly
 - **If you edit the email and check again without changing the model, custom prompt, or privacy settings:**
