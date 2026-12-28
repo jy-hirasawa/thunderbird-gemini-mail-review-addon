@@ -33,6 +33,7 @@ function localizeUI() {
 
 const apiKeyInput = document.getElementById('api-key');
 const apiEndpointInput = document.getElementById('api-endpoint');
+const modelSelect = document.getElementById('gemini-model');
 const customPromptName1Input = document.getElementById('custom-prompt-name-1');
 const customPromptName2Input = document.getElementById('custom-prompt-name-2');
 const customPromptName3Input = document.getElementById('custom-prompt-name-3');
@@ -46,8 +47,6 @@ const testButton = document.getElementById('test');
 const clearCacheButton = document.getElementById('clear-cache');
 const statusDiv = document.getElementById('status');
 
-// Default API endpoint
-const DEFAULT_API_ENDPOINT = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent';
 // Cache retention period constants
 const DEFAULT_CACHE_RETENTION_DAYS = 7;
 const MIN_CACHE_RETENTION_DAYS = 1;
@@ -100,6 +99,26 @@ function validateApiEndpoint(endpoint) {
 // Load saved settings
 async function loadSettings() {
   try {
+    const background = await browser.runtime.getBackgroundPage();
+    await background.modelMigration;
+    const models = background.GeminiModels;
+    models.ids.forEach(id => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = id;
+      modelSelect.appendChild(option);
+    });
+    const customOption = document.createElement('option');
+    customOption.value = '';
+    customOption.textContent = browser.i18n.getMessage('modelCustom');
+    modelSelect.appendChild(customOption);
+    const syncModel = () => {
+      modelSelect.value = models.ids.find(id => models.endpoint(id) === apiEndpointInput.value.trim()) || '';
+    };
+    modelSelect.addEventListener('change', () => {
+      apiEndpointInput.value = modelSelect.value ? models.endpoint(modelSelect.value) : '';
+    });
+    apiEndpointInput.addEventListener('input', syncModel);
     const { 
       geminiApiKey, 
       geminiApiKeyEncrypted,
@@ -139,7 +158,9 @@ async function loadSettings() {
     }
     
     // Set API endpoint to saved value or default
-    apiEndpointInput.value = geminiApiEndpoint || DEFAULT_API_ENDPOINT;
+    apiEndpointInput.value = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
+      ? geminiApiEndpoint : models.endpoint(models.defaultId);
+    syncModel();
     
     // Try to load encrypted custom prompt templates first
     let templates = null;
@@ -177,6 +198,8 @@ async function loadSettings() {
     
     // Set cache retention days to saved value or default
     cacheRetentionInput.value = cacheRetentionDays ?? DEFAULT_CACHE_RETENTION_DAYS;
+    saveButton.disabled = false;
+    testButton.disabled = false;
   } catch (error) {
     console.error('Error loading settings:', error);
   }
@@ -235,6 +258,7 @@ async function saveSettings() {
     await browser.storage.local.set({ 
       geminiApiKeyEncrypted: encryptedApiKey,
       geminiApiEndpoint: apiEndpoint,
+      geminiModelMigrationV1: true,
       customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
       cacheRetentionDays: cacheRetentionDays
     });

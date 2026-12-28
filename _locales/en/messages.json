@@ -39,6 +39,8 @@
     "message": "Hide",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "Model:", "description": "Label for model selection" },
+  "modelCustom": { "message": "Custom endpoint", "description": "Custom endpoint selection" },
   "apiEndpointLabel": {
     "message": "API Endpoint:",
     "description": "Label for API endpoint input"

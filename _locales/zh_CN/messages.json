@@ -39,6 +39,8 @@
     "message": "隐藏",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "模型：", "description": "Label for model selection" },
+  "modelCustom": { "message": "自定义端点", "description": "Custom endpoint selection" },
   "apiEndpointLabel": {
     "message": "API 端点：",
     "description": "Label for API endpoint input"

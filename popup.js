@@ -641,6 +641,8 @@ function validateApiEndpoint(endpoint) {
 async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
   try {
     // Get API key and endpoint from storage
+    const background = await browser.runtime.getBackgroundPage();
+    await background.modelMigration;
     const { geminiApiKey, geminiApiKeyEncrypted, geminiApiEndpoint } = await browser.storage.local.get(['geminiApiKey', 'geminiApiKeyEncrypted', 'geminiApiEndpoint']);
     
     // Try to decrypt API key
@@ -673,7 +675,8 @@ async function analyzeEmail(forceRefresh = false, useInitialPrompt = false) {
     const customPrompt = customPromptEdit ? customPromptEdit.value.trim() : '';
     
     // Use default endpoint if not configured
-    const apiEndpoint = geminiApiEndpoint || 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent';
+    const apiEndpoint = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
+      ? geminiApiEndpoint : background.GeminiModels.endpoint(background.GeminiModels.defaultId);
     
     // Validate API endpoint for security
     const endpointValidation = validateApiEndpoint(apiEndpoint);

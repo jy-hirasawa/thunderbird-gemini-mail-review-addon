@@ -39,6 +39,8 @@
     "message": "Nascondi",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "Modello:", "description": "Label for model selection" },
+  "modelCustom": { "message": "Endpoint personalizzato", "description": "Custom endpoint selection" },
   "apiEndpointLabel": {
     "message": "Endpoint API:",
     "description": "Label for API endpoint input"

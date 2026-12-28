@@ -39,6 +39,8 @@
     "message": "Verbergen",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "Modell:", "description": "Label for model selection" },
+  "modelCustom": { "message": "Benutzerdefinierter Endpunkt", "description": "Custom endpoint selection" },
   "apiEndpointLabel": {
     "message": "API-Endpunkt:",
     "description": "Label for API endpoint input"
