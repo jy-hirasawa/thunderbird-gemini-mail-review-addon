@@ -12,7 +12,7 @@ const oldEndpoint = endpoint('gemini-2.5-flash');
 const defaultEndpoint = endpoint('gemini-3.5-flash-lite');
 const flash38Endpoint = endpoint('gemini-3.8-flash');
 
-async function startup(data, failWrite = false) {
+async function startup(data, failWrite = false, fetchImpl = async () => {}) {
   const writes = [];
   const storage = {
     async get() { return { ...data }; },
@@ -28,7 +28,10 @@ async function startup(data, failWrite = false) {
     runtime: { onInstalled: { addListener() {} } },
     composeAction: { onClicked: { addListener() {} } }
   };
-  const context = vm.createContext({ browser, console: { log() {}, error() {} } });
+  const context = vm.createContext({
+    browser, URL, AbortController, setTimeout, clearTimeout, fetch: fetchImpl,
+    console: { log() {}, error() {} }
+  });
   vm.runInContext(source('background.js'), context);
   await context.modelMigration;
   return { context, browser, writes };
@@ -68,7 +71,18 @@ test('failed migration preserves settings and retries at next startup', async ()
 
 test('options synchronize model and endpoint and use it in the connection test', async () => {
   const data = { geminiApiKey: 'x'.repeat(39) };
-  const { context: background, browser } = await startup(data);
+  let fetched;
+  let connectionPrompt;
+  const { context: background, browser } = await startup(data, false, async (url, options) => {
+    fetched = url;
+    connectionPrompt = JSON.parse(options.body).contents[0].parts[0].text;
+    return {
+      ok: true,
+      async text() {
+        return JSON.stringify({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] });
+      }
+    };
+  });
   const elements = {};
   function element(id) {
     return elements[id] ||= {
@@ -86,7 +100,6 @@ test('options synchronize model and endpoint and use it in the connection test',
     querySelector: () => null,
     addEventListener() {}
   };
-  let fetched;
   browser.runtime.getBackgroundPage = async () => background;
   browser.i18n = { getMessage: id => id };
   const context = vm.createContext({
@@ -94,7 +107,10 @@ test('options synchronize model and endpoint and use it in the connection test',
     window: { CryptoUtils: { encryptSettings: async value => value } },
     fetch: async url => {
       fetched = url;
-      return { ok: true, json: async () => ({ candidates: [{}] }) };
+      return {
+        ok: true,
+        text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] })
+      };
     }
   });
   vm.runInContext(source('options.js'), context);
@@ -110,6 +126,7 @@ test('options synchronize model and endpoint and use it in the connection test',
   assert.equal(element('api-endpoint').value, flash38Endpoint);
   await context.testConnection();
   assert.equal(fetched, flash38Endpoint);
+  assert.equal(connectionPrompt, 'Reply with OK.');
   await context.saveSettings();
   assert.equal(data.geminiApiEndpoint, flash38Endpoint);
   element('api-endpoint').value = 'https://generativelanguage.googleapis.com/custom';
@@ -164,7 +181,15 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
       async getBackgroundPage() {
         return {
           modelMigration: Promise.resolve(migrationSucceeded),
-          GeminiModels: { defaultId: 'gemini-3.5-flash-lite', endpoint }
+          GeminiModels: { defaultId: 'gemini-3.5-flash-lite', endpoint },
+          GeminiApi: {
+            validateEndpoint: () => ({ valid: true }),
+            async request(url) {
+              requestedEndpoint = url;
+                if (failRequest) throw new Error('errorApiTimeout');
+              return 'review';
+            }
+          }
         };
       }
     },
@@ -184,6 +209,7 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   const displayed = [];
   const errors = [];
   let requestedEndpoint;
+  let failRequest = false;
   const context = vm.createContext({
     browser, document, console, crypto: webcrypto, TextEncoder, URL, URLSearchParams,
     window: {
@@ -194,20 +220,18 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
         async decryptSettings(value) { return value; }
       }
     },
-    fetch: async url => {
-      requestedEndpoint = url;
-      return {
-        ok: true,
-        json: async () => ({ candidates: [{ content: { parts: [{ text: 'review' }] } }] })
-      };
-    },
+    fetch: async () => { throw new Error('The popup must not issue API requests directly'); },
     setTimeout() {}
   });
   vm.runInContext(source('popup.js'), context);
   context.getCurrentComposeTab = async () => ({ id: 42 });
   context.getComposeDetails = async () => ({ subject: 'subject', to: 'to', plainTextBody: 'body' });
   context.displayResults = (...args) => displayed.push(args);
-  context.displayError = message => errors.push(message);
+  const displayError = context.displayError;
+  context.displayError = message => {
+    errors.push(message);
+    displayError(message);
+  };
   const emailId = await context.generateEmailId({ subject: 'subject', to: 'to', body: 'body' });
   const oldCacheId = await context.generateModelCacheId(emailId, oldEndpoint);
   const defaultCacheId = await context.generateModelCacheId(emailId, defaultEndpoint);
@@ -227,9 +251,16 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   assert.notEqual(newCacheId, defaultCacheId);
   assert.notEqual(newCacheId, oldCacheId);
   assert.ok(data.geminiCache[newCacheId]);
+  failRequest = true;
+  await context.analyzeEmail(true);
+  assert.equal(errors.at(-1), 'errorApiTimeout');
+  assert.equal(element('loading').style.display, 'none');
+  failRequest = false;
+  await context.analyzeEmail(true);
+  assert.equal(displayed.at(-1)[0], 'review');
   migrationSucceeded = false;
   assert.equal(await context.checkForCachedResults(), false);
   await context.analyzeEmail();
-  assert.deepEqual(errors, ['errorModelMigration', 'errorModelMigration']);
+  assert.deepEqual(errors, ['errorApiTimeout', 'errorModelMigration', 'errorModelMigration']);
   assert.equal(requestedEndpoint, selectedEndpoint);
 });

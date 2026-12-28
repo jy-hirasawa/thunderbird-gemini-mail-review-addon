@@ -264,3 +264,11 @@ Wenn Sie eine Sicherheitslücke in diesem Add-on entdecken, melden Sie sie bitte
 - Prüfen Sie regelmäßig auf Aktualisierungen
 - Überprüfen Sie Changelog auf sicherheitsrelevante Korrekturen
 - Melden Sie alle Sicherheitsbedenken über GitHub-Issues
+
+## API-Schlüssel und Schutz der Kommunikation
+
+- Der API-Schlüssel bleibt in `browser.storage.local`. Vorhandene verschlüsselte und ältere unverschlüsselte Schlüssel werden weiterhin geladen; beim Speichern bleibt das vorhandene verschlüsselte Format erhalten, und der alte Wert wird nach erfolgreichem Speichern entfernt.
+- Der Erweiterungsspeicher von Thunderbird bietet keinen vom Betriebssystem verwalteten Geheimnisspeicher. Die vorhandene AES-GCM-Verarbeitung leitet den Schlüssel aus der Laufzeit-ID des Add-ons und einem im selben Profil gespeicherten Salt ab. Daher schützt sie den Schlüssel nicht vor Personen oder Software mit Zugriff auf das Thunderbird-Profil. Dies ist ein verbleibendes Risiko; es wird kein neues Verschlüsselungsverfahren eingeführt.
+- Anfragen sind auf HTTPS über Port 443 an `generativelanguage.googleapis.com` und den Pfad `/v1/models/{model}:generateContent` beschränkt. Benutzerinformationen, Abfragezeichenfolgen und Fragmente werden abgelehnt; Weiterleitungen werden nicht verfolgt.
+- Verbindungstest in den Einstellungen und E-Mail-Prüfung verwenden denselben Anfragecode. Der Schlüssel wird im Header `x-goog-api-key`, niemals in der URL, gesendet. Der Verbindungstest sendet nur einen allgemeinen Testprompt und keine E-Mail-Inhalte.
+- Anfragen und das Lesen des Antworttexts haben ein Zeitlimit von 30 Sekunden. Angezeigte Fehler sind lokalisierte allgemeine Meldungen; rohe Serverantworten, API-Schlüssel und E-Mail-Inhalte erscheinen weder in Fehlermeldungen noch in Anfrageprotokollen.

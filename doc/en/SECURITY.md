@@ -265,3 +265,11 @@ If you discover a security vulnerability in this add-on, please report it by:
 - Check for updates regularly
 - Review changelog for security-related fixes
 - Report any security concerns via GitHub issues
+
+## API Key and Request Protections
+
+- The API key remains in `browser.storage.local`. Existing encrypted and legacy unencrypted keys continue to load; saving settings retains the encrypted format and removes the legacy value after a successful save.
+- Thunderbird's extension storage does not provide an OS-backed secret store. The existing AES-GCM wrapper derives its key from the add-on runtime ID and a salt stored in the same profile, so it does **not** protect a key from someone or software that can read the Thunderbird profile. This is a residual risk; no new encryption scheme is introduced.
+- Requests are limited to HTTPS on `generativelanguage.googleapis.com` port 443 and the `/v1/models/{model}:generateContent` path. User information, query strings, and fragments are rejected; redirects are not followed.
+- Both the settings connection test and email review use the same request code. The key is sent in the `x-goog-api-key` header, never in the URL. The connection test sends only a generic test prompt, not email content.
+- Requests and response-body reads time out after 30 seconds. Errors shown to users are generic localized messages; raw server responses, API keys, and email content are not included in error messages or request logs.

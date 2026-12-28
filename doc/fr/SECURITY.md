@@ -264,3 +264,11 @@ Si vous découvrez une vulnérabilité de sécurité dans ce module complémenta
 - Vérifiez régulièrement les mises à jour
 - Consultez le journal des modifications pour les correctifs liés à la sécurité
 - Signalez toute préoccupation de sécurité via les problèmes GitHub
+
+## Clé API et protection des requêtes
+
+- La clé API reste stockée dans `browser.storage.local`. Les clés chiffrées existantes et les anciennes clés non chiffrées restent prises en charge ; l'enregistrement conserve le format chiffré existant et supprime l'ancienne valeur après réussite.
+- Le stockage des extensions Thunderbird ne fournit pas de coffre de secrets géré par le système d'exploitation. Le mécanisme AES-GCM existant dérive sa clé de l'identifiant d'exécution de l'extension et d'un sel conservé dans le même profil ; il ne protège donc pas la clé contre une personne ou un logiciel pouvant lire le profil Thunderbird. Il s'agit d'un risque résiduel ; aucun nouveau mécanisme de chiffrement n'est ajouté.
+- Les requêtes sont limitées à HTTPS sur le port 443 vers `generativelanguage.googleapis.com` et au chemin `/v1/models/{model}:generateContent`. Les informations utilisateur, paramètres de requête et fragments sont refusés ; les redirections ne sont pas suivies.
+- Le test de connexion des paramètres et la révision des e-mails utilisent le même code de requête. La clé est envoyée dans l'en-tête `x-goog-api-key`, jamais dans l'URL. Le test de connexion envoie uniquement une invite de test générique, pas le contenu d'un e-mail.
+- Les requêtes et la lecture du corps de réponse expirent après 30 secondes. Les erreurs affichées sont des messages génériques localisés ; les réponses brutes du serveur, les clés API et le contenu des e-mails ne figurent ni dans les messages d'erreur ni dans les journaux de requêtes.

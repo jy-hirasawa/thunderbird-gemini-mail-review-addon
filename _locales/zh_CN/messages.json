@@ -291,6 +291,19 @@
     "message": "API端点URL格式无效",
     "description": "Error message when API endpoint URL format is invalid"
   },
+  "errorEndpointPort": { "message": "API端点必须使用标准HTTPS端口（443）。", "description": "API endpoint port validation error" },
+  "errorEndpointCredentials": { "message": "API端点不得包含用户名或密码。", "description": "API endpoint user information validation error" },
+  "errorEndpointQuery": { "message": "API端点不得包含查询参数或片段。", "description": "API endpoint query and fragment validation error" },
+  "errorEndpointPath": { "message": "API端点必须是 Gemini generateContent 模型端点。", "description": "API endpoint path validation error" },
+  "errorApiAuthentication": { "message": "Gemini 拒绝了 API 密钥或其权限。请检查 API 密钥和 Google AI 设置。", "description": "Gemini API authentication error" },
+  "errorApiRateLimit": { "message": "已达到 Gemini 请求或配额限制。请稍后重试。", "description": "Gemini API rate limit error" },
+  "errorApiModelUnavailable": { "message": "找不到所选 Gemini 模型或该模型不可用。", "description": "Gemini model unavailable error" },
+  "errorApiServer": { "message": "Gemini 服务暂时不可用，请稍后重试。", "description": "Gemini API server error" },
+  "errorApiRequestFailed": { "message": "无法完成 Gemini 请求。请检查设置后重试。", "description": "Generic Gemini API request error" },
+  "errorApiInvalidResponse": { "message": "Gemini 返回了无效响应。", "description": "Invalid Gemini API response error" },
+  "errorApiEmptyResponse": { "message": "Gemini 未返回任何审阅文本。", "description": "Empty Gemini response error" },
+  "errorApiTimeout": { "message": "Gemini 请求在 30 秒后超时，请重试。", "description": "Gemini API timeout error" },
+  "errorApiNetwork": { "message": "无法连接到 Gemini。请检查网络连接后重试。", "description": "Gemini API network error" },
   "errorDecryptApiKey": {
     "message": "API密钥解密失败。请重新配置您的设置。",
     "description": "Error message when API key decryption fails"

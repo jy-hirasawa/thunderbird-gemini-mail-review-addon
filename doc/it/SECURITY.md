@@ -264,3 +264,11 @@ Se scopri una vulnerabilità di sicurezza in questo componente aggiuntivo, segna
 - Controlla regolarmente gli aggiornamenti
 - Consulta il changelog per le correzioni relative alla sicurezza
 - Segnala eventuali preoccupazioni sulla sicurezza tramite i problemi GitHub
+
+## Chiave API e protezione delle richieste
+
+- La chiave API resta in `browser.storage.local`. Le chiavi già cifrate e quelle legacy non cifrate continuano a essere caricate; il salvataggio mantiene il formato cifrato esistente e rimuove il valore legacy dopo il completamento corretto del salvataggio.
+- L'archiviazione delle estensioni Thunderbird non offre un archivio di segreti gestito dal sistema operativo. Il meccanismo AES-GCM esistente deriva la chiave dall'ID runtime dell'add-on e da un salt salvato nello stesso profilo; pertanto non protegge la chiave da persone o software in grado di leggere il profilo Thunderbird. Questo è un rischio residuo; non viene introdotto un nuovo metodo di cifratura.
+- Le richieste sono limitate a HTTPS sulla porta 443 verso `generativelanguage.googleapis.com` e al percorso `/v1/models/{model}:generateContent`. Informazioni utente, parametri di query e frammenti vengono rifiutati; i reindirizzamenti non vengono seguiti.
+- Il test di connessione nelle impostazioni e la revisione delle e-mail usano lo stesso codice di richiesta. La chiave viene inviata nell'intestazione `x-goog-api-key`, mai nell'URL. Il test di connessione invia solo un prompt di prova generico, non il contenuto delle e-mail.
+- Le richieste e la lettura del corpo della risposta scadono dopo 30 secondi. Gli errori mostrati sono messaggi generici localizzati; le risposte grezze del server, le chiavi API e il contenuto delle e-mail non vengono inclusi nei messaggi di errore o nei log delle richieste.

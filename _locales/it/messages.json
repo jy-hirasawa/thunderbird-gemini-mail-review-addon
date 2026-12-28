@@ -291,6 +291,19 @@
     "message": "Formato URL dell'endpoint API non valido",
     "description": "Error message when API endpoint URL format is invalid"
   },
+  "errorEndpointPort": { "message": "L'endpoint API deve usare la porta HTTPS standard (443).", "description": "API endpoint port validation error" },
+  "errorEndpointCredentials": { "message": "L'endpoint API non deve includere nome utente o password.", "description": "API endpoint user information validation error" },
+  "errorEndpointQuery": { "message": "L'endpoint API non deve includere parametri di query o frammenti.", "description": "API endpoint query and fragment validation error" },
+  "errorEndpointPath": { "message": "L'endpoint API deve essere un endpoint del modello Gemini generateContent.", "description": "API endpoint path validation error" },
+  "errorApiAuthentication": { "message": "Gemini ha rifiutato la chiave API o le relative autorizzazioni. Controlla la chiave API e le impostazioni Google AI.", "description": "Gemini API authentication error" },
+  "errorApiRateLimit": { "message": "È stato raggiunto il limite di richieste o di quota Gemini. Attendi e riprova.", "description": "Gemini API rate limit error" },
+  "errorApiModelUnavailable": { "message": "Il modello Gemini selezionato non è stato trovato o non è disponibile.", "description": "Gemini model unavailable error" },
+  "errorApiServer": { "message": "Il servizio Gemini è temporaneamente non disponibile. Riprova più tardi.", "description": "Gemini API server error" },
+  "errorApiRequestFailed": { "message": "Impossibile completare la richiesta Gemini. Controlla le impostazioni e riprova.", "description": "Generic Gemini API request error" },
+  "errorApiInvalidResponse": { "message": "Gemini ha restituito una risposta non valida.", "description": "Invalid Gemini API response error" },
+  "errorApiEmptyResponse": { "message": "Gemini non ha restituito alcun testo di revisione.", "description": "Empty Gemini response error" },
+  "errorApiTimeout": { "message": "La richiesta Gemini è scaduta dopo 30 secondi. Riprova.", "description": "Gemini API timeout error" },
+  "errorApiNetwork": { "message": "Impossibile connettersi a Gemini. Controlla la connessione di rete e riprova.", "description": "Gemini API network error" },
   "errorDecryptApiKey": {
     "message": "Impossibile decifrare la chiave API. Riconfigurare le impostazioni.",
     "description": "Error message when API key decryption fails"

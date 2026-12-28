@@ -22,7 +22,8 @@ var GeminiApi = {
       const authorityStart = url.protocol.length + 2;
       const authorityEnd = url.href.search(/[/?#]/, authorityStart);
       const authority = url.href.slice(authorityStart, authorityEnd === -1 ? undefined : authorityEnd);
-      if (authority.includes('@') || url.username || url.password) {
+      const rawAuthority = String(endpoint).trim().split('://', 2)[1]?.split(/[/?#]/, 1)[0] || '';
+      if (authority.includes('@') || rawAuthority.includes('@') || url.username || url.password) {
         return { valid: false, error: 'errorEndpointCredentials' };
       }
       if (url.href.includes('?') || url.href.includes('#')) {
@@ -61,14 +62,19 @@ var GeminiApi = {
         if (response.status >= 500) throw new Error('errorApiServer');
         throw new Error('errorApiRequestFailed');
       }
+      const responseText = await response.text();
       let data;
       try {
-        data = JSON.parse(await response.text());
+        data = JSON.parse(responseText);
       } catch (error) {
         throw new Error('errorApiInvalidResponse');
       }
-      const text = data?.candidates?.[0]?.content?.parts
-        ?.map(part => part?.text)
+      if (!Array.isArray(data?.candidates)) throw new Error('errorApiInvalidResponse');
+      if (data.candidates.length === 0) throw new Error('errorApiEmptyResponse');
+      const parts = data.candidates[0]?.content?.parts;
+      if (!Array.isArray(parts)) throw new Error('errorApiInvalidResponse');
+      const text = parts
+        .map(part => part?.text)
         .filter(part => typeof part === 'string' && part.trim())
         .join('\n');
       if (!text) throw new Error('errorApiEmptyResponse');
