@@ -196,6 +196,9 @@ https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:genera
 # JavaScript 構文を検証
 node --check *.js
 
+# リリースバージョンのテスト
+npm test
+
 # JSON を検証
 python3 -m json.tool manifest.json
 
@@ -219,6 +222,22 @@ npm run start
 - `manifest.json` と `package.json` のバージョンを一緒に更新
 - 機能が変更された場合は README を更新
 - リリース前にセキュリティスキャンを実行
+
+### GitHub Actions とリリース
+
+`Build and Release` ワークフローは自動テストを実行し、明示的なファイル許可リストからアドオンをパッケージ化して、XPI と `SHA256SUMS` を含む成果物をアップロードします。Pull Request、手動実行、および `develop` または `master` への push では成果物のビルドのみを行います。GitHub Release は `main` への push でビルドが成功した場合にのみ作成します。
+
+外部 Action は公式リポジトリ由来の完全なコミット SHA に固定し、コメントに対応するリリースバージョンを記載します。Dependabot は GitHub Actions の更新を週次で確認し、更新候補を Pull Request として提案します。マージ前に内容を確認してください。ワークフローの権限は `contents: read` を既定とし、`contents: write` はリリースジョブだけに付与します。Pull Request のコードにリリース用トークンは渡されません。
+
+リリースバージョンは UTC の `YYYY.M.D.N` 形式の数値コンポーネントで、`N` は `run_number × 1000 + run_attempt` です。日付ベースの命名を維持しながら、同日の複数実行や再実行を異なる増加バージョンにします。Mozilla アドオンで有効な最大 4 コンポーネントの形式に制限しています。Git タグはマニフェストのバージョンの先頭に `v` を付けた値で、XPI ファイル名にも同じバージョンを使用します。既存タグまたは既存の数値バージョンタグより新しくないバージョンが検出された場合、リリースを中断します。
+
+ワークフローは最終 XPI の作成後にチェックサムを生成し、両方のファイルを公開します。2 つの成果物をダウンロードした後、同じディレクトリで次のコマンドを実行して XPI を検証してください。
+
+```bash
+sha256sum --check SHA256SUMS
+```
+
+ローカルビルドでは `npm run package` が `web-ext` を使用します。CI のリリースビルドでは、開発用ファイルが含まれないようワークフロー内のファイル許可リストを使用します。
 
 ### API の変更
 Google が Gemini API を変更した場合：
