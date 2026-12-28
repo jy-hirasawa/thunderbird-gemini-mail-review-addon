@@ -54,7 +54,7 @@ async function getCacheTTL() {
     cachedTTL = days * 24 * 60 * 60 * 1000;
     return cachedTTL;
   } catch (error) {
-    console.error('Error getting cache TTL:', error);
+    console.error('Error getting cache TTL');
     cachedTTL = DEFAULT_CACHE_TTL;
     return DEFAULT_CACHE_TTL;
   }
@@ -91,7 +91,7 @@ async function loadCustomPromptTemplates() {
       try {
         loadedTemplates = await window.CryptoUtils.decryptSettings(customPromptTemplatesEncrypted);
       } catch (error) {
-        console.error('Error decrypting custom prompt templates:', error);
+        console.error('Error decrypting custom prompt templates');
         // Fall back to unencrypted if decryption fails
         loadedTemplates = templates;
       }
@@ -119,7 +119,7 @@ async function loadCustomPromptTemplates() {
     
     return customPromptTemplates;
   } catch (error) {
-    console.error('Error loading custom prompt templates:', error);
+    console.error('Error loading custom prompt templates');
     customPromptTemplates = {
       template1: { name: '', content: '' },
       template2: { name: '', content: '' },
@@ -198,8 +198,8 @@ async function getActiveApiEndpoint() {
     return null;
   }
   const { geminiApiEndpoint } = await browser.storage.local.get('geminiApiEndpoint');
-  const apiEndpoint = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
-    ? geminiApiEndpoint : background.GeminiModels.endpoint(background.GeminiModels.defaultId);
+  const apiEndpoint = geminiApiEndpoint === undefined
+    ? background.GeminiModels.endpoint(background.GeminiModels.defaultId) : geminiApiEndpoint;
   const validation = background.GeminiApi.validateEndpoint(apiEndpoint);
   if (!validation.valid) {
     displayError(browser.i18n.getMessage(validation.error));
@@ -228,7 +228,7 @@ async function cleanupExpiredCache(cache, cacheTTL) {
         const decrypted = await window.CryptoUtils.decryptCacheData(cache[key], key);
         timestamp = decrypted.timestamp;
       } catch (error) {
-        console.error('Error decrypting cache entry during cleanup:', error);
+        console.error('Error decrypting cache entry during cleanup');
         // Remove corrupted entry
         delete cache[key];
         cleanedCount++;
@@ -269,7 +269,7 @@ async function getCachedResponse(emailId) {
         try {
           cacheEntry = await window.CryptoUtils.decryptCacheData(cache[emailId], emailId);
         } catch (error) {
-          console.error('Error decrypting cached response:', error);
+          console.error('Error decrypting cached response');
           // If decryption fails, remove corrupted entry
           delete cache[emailId];
           await browser.storage.local.set({ geminiCache: cache });
@@ -306,7 +306,7 @@ async function getCachedResponse(emailId) {
     
     return null;
   } catch (error) {
-    console.error('Error getting cached response:', error);
+    console.error('Error getting cached response');
     return null;
   }
 }
@@ -325,7 +325,7 @@ async function getLastCheckedHash(tabId, apiEndpoint) {
     if (typeof entry !== 'object' || entry.version !== 1 || entry.apiEndpoint !== apiEndpoint) return null;
     return entry.hash || null;
   } catch (error) {
-    console.error('Error getting last checked hash:', error);
+    console.error('Error getting last checked hash');
     return null;
   }
 }
@@ -367,7 +367,7 @@ async function saveLastCheckedHash(tabId, cacheId, apiEndpoint) {
     
     await browser.storage.local.set({ lastCheckedHashes: hashes });
   } catch (error) {
-    console.error('Error saving last checked hash:', error);
+    console.error('Error saving last checked hash');
   }
 }
 
@@ -424,7 +424,7 @@ async function saveCachedResponse(emailId, response, customPrompt) {
             oldestKey = key;
           }
         } catch (error) {
-          console.error('Error checking cache entry age:', error);
+          console.error('Error checking cache entry age');
           // If we can't decrypt, consider it for removal
           if (oldestKey === null) {
             oldestKey = key;
@@ -439,7 +439,7 @@ async function saveCachedResponse(emailId, response, customPrompt) {
     
     await browser.storage.local.set({ geminiCache: cache });
   } catch (error) {
-    console.error('Error saving cached response:', error);
+    console.error('Error saving cached response');
   }
 }
 
@@ -458,7 +458,7 @@ async function getCurrentComposeTab() {
         const tab = await browser.tabs.get(tabId);
         return tab;
       } catch (error) {
-        console.error("Error getting tab by ID:", error);
+        console.error("Error getting tab by ID");
         // Fall back to querying active tab
       }
     } else {
@@ -477,7 +477,7 @@ async function getComposeDetails(tabId) {
     const details = await browser.compose.getComposeDetails(tabId);
     return details;
   } catch (error) {
-    console.error("Error getting compose details:", error);
+    console.error("Error getting compose details");
     throw error;
   }
 }
@@ -798,7 +798,7 @@ async function checkForCachedResults() {
     return false;
     
   } catch (error) {
-    console.error('Error checking for cached results:', error);
+    console.error('Error checking for cached results');
     // Show initial prompt section on error
     document.getElementById('prompt-section').style.display = 'block';
     return false;

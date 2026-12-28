@@ -2,6 +2,8 @@
 
 [English](USAGE.md) | [日本語](USAGE.ja.md) | Deutsch | [Français](USAGE.fr.md) | [简体中文](USAGE.zh_CN.md) | [Italiano](USAGE.it.md)
 
+API-Anfragen erlauben nur `https://generativelanguage.googleapis.com/v1/models/{model}:generateContent` auf Port 443, ohne Benutzerinformationen, Query, Fragment oder Weiterleitung. Der Verbindungstest sendet einen allgemeinen Testprompt, keine E-Mail. Nach 30 Sekunden erfolgt ein Timeout; Fehler erscheinen ohne Serverdetails und die Prüfung kann erneut gestartet werden. Nicht erlaubte gespeicherte Endpunkte werden nicht überschrieben, aber abgelehnt. API-Schlüssel werden maskiert und lokal gespeichert; wer das Profil lesen kann, kann sie wiederherstellen. Beschränken Sie Schlüssel und erneuern Sie sie bei Offenlegung. Siehe [Sicherheit](doc/de/SECURITY.md).
+
 ## Schnellstart
 
 1. **Installieren Sie das Add-on**

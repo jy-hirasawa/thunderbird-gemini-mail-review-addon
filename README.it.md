@@ -10,7 +10,7 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 - ✅ **Controlli completi**: Verifica ortografia, grammatica, tono, professionalità e chiarezza
 - ⚠️ **Rilevamento problemi**: Identifica potenziali problemi come allegati mancanti o messaggi poco chiari
 - 🎯 **Facile da usare**: Clicca semplicemente sull'icona dell'estensione nella finestra di composizione
-- 🔒 **Sicuro**: Le chiavi API e i dati della cache sono protetti con crittografia AES-GCM e memorizzati localmente in Thunderbird
+- 🔒 **Archiviazione locale**: le chiavi API e i dati della cache sono salvati localmente in Thunderbird; vedere i limiti sotto
 - 📦 **Cache intelligente**: Memorizza automaticamente le risposte per evitare chiamate API ridondanti per lo stesso contenuto email
 
 ## Installazione
@@ -115,8 +115,8 @@ Questa estensione invia il contenuto delle tue email all'API Gemini di Google pe
 **Funzionalità di sicurezza**:
 - Le chiavi API e i prompt personalizzati sono memorizzati localmente con crittografia AES-GCM
 - I dati email nella cache sono crittografati con chiavi specifiche per email
-- La crittografia specifica per profilo isola i dati tra diversi profili Thunderbird
-- Le chiavi di crittografia sono derivate dall'ID del profilo e dall'ID dell'email
+- La chiave delle impostazioni deriva dall'ID fisso dell'add-on e da un salt salvato; chi può leggere il profilo può recuperare la chiave API
+- Usa i controlli di accesso del sistema e la crittografia del disco, limita la chiave API Google e ruotala se esposta
 - Consulta [SECURITY.md](doc/it/SECURITY.md) per i dettagli
 
 **Importante**: Non utilizzare questa estensione per email altamente sensibili o riservate a meno che tu non sia a tuo agio con la loro elaborazione da parte del servizio IA di Google.

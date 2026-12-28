@@ -10,7 +10,7 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 - ✅ **Umfassende Prüfungen**: Überprüft Rechtschreibung, Grammatik, Tonfall, Professionalität und Klarheit
 - ⚠️ **Problemerkennung**: Identifiziert potenzielle Probleme wie fehlende Anhänge oder unklare Nachrichten
 - 🎯 **Einfach zu bedienen**: Klicken Sie einfach auf das Add-on-Symbol im Verfassen-Fenster
-- 🔒 **Sicher**: API-Schlüssel und Cache-Daten sind mit AES-GCM-Verschlüsselung geschützt und lokal in Thunderbird gespeichert
+- 🔒 **Lokale Speicherung**: API-Schlüssel und Cache-Daten werden lokal in Thunderbird gespeichert; Einschränkungen siehe unten
 - 📦 **Intelligentes Caching**: Speichert automatisch Antworten zwischen, um redundante API-Aufrufe für denselben E-Mail-Inhalt zu vermeiden
 
 ## Installation
@@ -115,8 +115,8 @@ Dieses Add-on sendet Ihren E-Mail-Inhalt zur Analyse an Google's Gemini API. Ihr
 **Sicherheitsfunktionen**:
 - API-Schlüssel und benutzerdefinierte Eingabeaufforderungen werden lokal mit AES-GCM-Verschlüsselung gespeichert
 - Zwischengespeicherte E-Mail-Daten werden mit E-Mail-spezifischen Schlüsseln verschlüsselt
-- Profilspezifische Verschlüsselung isoliert Daten zwischen verschiedenen Thunderbird-Profilen
-- Verschlüsselungsschlüssel werden aus Profil-ID und E-Mail-ID abgeleitet
+- Der Einstellungsschlüssel wird aus der festen Add-on-ID und einem gespeicherten Salt abgeleitet; wer das Profil lesen kann, kann den API-Schlüssel wiederherstellen
+- Verwenden Sie Betriebssystem-Zugriffsschutz und Festplattenverschlüsselung, beschränken Sie den Google-API-Schlüssel und erneuern Sie ihn bei Offenlegung
 - Details finden Sie unter [SECURITY.md](doc/de/SECURITY.md)
 
 **Wichtig**: Verwenden Sie dieses Add-on nicht für hochsensible oder vertrauliche E-Mails, es sei denn, Sie sind damit einverstanden, dass sie von Google's KI-Dienst verarbeitet werden.

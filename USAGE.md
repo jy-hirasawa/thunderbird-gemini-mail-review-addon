@@ -2,6 +2,8 @@
 
 English | [日本語](USAGE.ja.md) | [Deutsch](USAGE.de.md) | [Français](USAGE.fr.md) | [简体中文](USAGE.zh_CN.md) | [Italiano](USAGE.it.md)
 
+API requests accept only `https://generativelanguage.googleapis.com/v1/models/{model}:generateContent` on port 443, without user information, query, fragment, or redirects. Connection tests send a generic prompt, not email. Requests time out after 30 seconds; errors are shown without server details and you can retry without closing the review. Existing disallowed endpoints remain saved but are rejected. API keys are masked in settings and stored locally; anyone who can read the profile can recover them. Restrict and rotate exposed keys. See [security details](doc/en/SECURITY.md).
+
 ## Quick Start
 
 1. **Install the Add-on**

@@ -143,8 +143,8 @@ async function loadSettings() {
     }
     
     // Set API endpoint to saved value or default
-    apiEndpointInput.value = typeof geminiApiEndpoint === 'string' && geminiApiEndpoint
-      ? geminiApiEndpoint : models.endpoint(models.defaultId);
+    apiEndpointInput.value = geminiApiEndpoint === undefined
+      ? models.endpoint(models.defaultId) : String(geminiApiEndpoint ?? '');
     syncModel();
     
     // Try to load encrypted custom prompt templates first
@@ -153,7 +153,7 @@ async function loadSettings() {
       try {
         templates = await window.CryptoUtils.decryptSettings(customPromptTemplatesEncrypted);
       } catch (error) {
-        console.error('Error decrypting custom prompt templates:', error);
+        console.error('Error decrypting custom prompt templates');
         // Fall back to unencrypted if decryption fails
         templates = customPromptTemplates;
       }
@@ -187,7 +187,7 @@ async function loadSettings() {
     saveButton.disabled = false;
     testButton.disabled = false;
   } catch (error) {
-    console.error('Error loading settings:', error);
+    console.error('Error loading settings');
     saveButton.disabled = true;
     testButton.disabled = true;
   }
@@ -331,8 +331,8 @@ async function clearCache() {
     await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
     showStatus(browser.i18n.getMessage('successCacheCleared'), 'success');
   } catch (error) {
-    console.error('Error clearing cache:', error);
-    showStatus(browser.i18n.getMessage('errorClearingCache') + ' ' + error.message, 'error');
+    console.error('Error clearing cache');
+    showStatus(browser.i18n.getMessage('errorClearingCache'), 'error');
   }
 }
 

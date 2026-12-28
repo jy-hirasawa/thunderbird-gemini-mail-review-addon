@@ -10,7 +10,7 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 
 1. **Clé API** (`geminiApiKeyEncrypted`)
    - Votre clé API Google Gemini
-   - **Chiffrée avec AES-GCM et une clé spécifique au profil** (NOUVEAU dans v1.1)
+   - Chiffrée avec AES-GCM et une clé dérivée d'informations publiques et d'un sel stocké ; ce n'est pas un coffre de secrets
    - La clé spécifique au profil est dérivée à l'aide de PBKDF2 avec 100 000 itérations
    - La clé de chiffrement est basée sur l'ID d'exécution du navigateur et un sel aléatoire
    - Jamais transmise à aucun serveur sauf l'API Gemini de Google
@@ -24,7 +24,7 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 
 3. **Modèles de prompt personnalisés** (`customPromptTemplatesEncrypted`)
    - Jusqu'à 3 modèles de prompt personnalisés avec noms et contenu
-   - **Chiffrés avec AES-GCM et une clé spécifique au profil** (NOUVEAU dans v1.1)
+   - Chiffrés avec la même clé de paramètres que la clé API
    - Même clé de chiffrement que la clé API
    - Nettoyés pour prévenir les attaques par injection de prompt
    - Limités à 100 caractères pour les noms et 5000 caractères pour le contenu
@@ -70,9 +70,9 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 
 1. **Clé spécifique au profil** (pour les paramètres) :
    - Dérivée à l'aide de PBKDF2 avec SHA-256
-   - Itérations : 100 000 (haute sécurité pour les clés API sensibles)
+   - Itérations : 100 000 (l'identifiant fixe et le sel stocké ne sont pas secrets)
    - Sel : Sel aléatoire de 16 octets, unique par profil
-   - Matériau de base : ID d'exécution du navigateur (unique par installation/profil)
+   - Matériau de base : identifiant fixe de l'extension dans le manifeste (non secret)
 
 2. **Clé spécifique à l'e-mail** (pour le cache) :
    - Dérivée à l'aide de PBKDF2 avec SHA-256
@@ -93,12 +93,12 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 1. **Protection améliorée des données**
    - Les clés API et les prompts personnalisés ne sont plus stockés en texte brut
    - Le contenu d'e-mail mis en cache est chiffré avec des clés spécifiques à l'e-mail
-   - Protection contre l'accès non autorisé au répertoire de profil
+   - Ne protège pas contre l'accès au répertoire du profil
 
 2. **Chiffrement spécifique au profil**
-   - Chaque profil Thunderbird a sa propre clé de chiffrement
-   - Les données chiffrées dans un profil ne peuvent pas être déchiffrées dans un autre
-   - Fournit une isolation entre différentes installations
+   - Le sel peut être copié avec les données
+   - Avec l'identifiant fixe et le sel, les données peuvent être déchiffrées dans un autre profil
+   - Ce n'est pas une isolation par clé secrète
 
 3. **Chiffrement du cache spécifique à l'e-mail**
    - Chaque e-mail mis en cache est chiffré avec une clé dérivée de son contenu
@@ -110,7 +110,7 @@ Ce module complémentaire stocke les données suivantes localement dans browser.
 1. **Validation du point de terminaison API**
    - Doit utiliser le protocole HTTPS
    - Ne peut pas être localhost ou des adresses IP privées
-   - Doit être un domaine API Google (googleapis.com)
+   - Seulement `generativelanguage.googleapis.com` sur le port 443 et `/v1/models/{model}:generateContent`
 
 2. **Nettoyage du contenu**
    - Le contenu de l'e-mail est nettoyé avant d'être envoyé à l'API
@@ -207,13 +207,13 @@ Si vous découvrez une vulnérabilité de sécurité dans ce module complémenta
 - Cependant, les clés de chiffrement sont dérivées d'identifiants d'exécution
   - Quelqu'un ayant accès à votre profil Thunderbird peut potentiellement accéder aux données
   - Le chiffrement fournit une protection supplémentaire mais n'est pas un chiffrement de bout en bout
-- Le stockage du navigateur est toujours accessible à d'autres modules complémentaires avec des autorisations de stockage
+- Le stockage est propre à chaque extension ; l'accès au profil reste un risque
 
 ### Limitations du chiffrement
 
 - **Dérivation de clé** : Les clés de chiffrement sont dérivées de l'ID d'exécution du navigateur et des sels
   - Pas aussi fort que les mots de passe fournis par l'utilisateur
-  - Fournit une protection contre l'accès occasionnel au répertoire de profil
+  - Ne protège pas contre l'accès au répertoire de profil
   - Ne protège pas contre les attaquants déterminés avec un accès système complet
 
 - **Pas de mot de passe principal** : Contrairement à un gestionnaire de mots de passe, il n'y a pas de mot de passe principal

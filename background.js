@@ -123,7 +123,7 @@ var modelMigration = (async () => {
     await browser.storage.local.set(update);
     return true;
   } catch (error) {
-    console.error('Error migrating model settings:', error);
+    console.error('Error migrating model settings');
     return false;
   }
 })();

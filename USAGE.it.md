@@ -2,6 +2,8 @@
 
 [English](USAGE.md) | [日本語](USAGE.ja.md) | [Deutsch](USAGE.de.md) | [Français](USAGE.fr.md) | [简体中文](USAGE.zh_CN.md) | Italiano
 
+Le richieste API consentono solo `https://generativelanguage.googleapis.com/v1/models/{model}:generateContent` sulla porta 443, senza informazioni utente, query, frammenti o reindirizzamenti. Il test di connessione invia un prompt generico, non l'e-mail. Le richieste scadono dopo 30 secondi; gli errori sono mostrati senza dettagli del server e la revisione può essere ripetuta. Gli endpoint salvati non consentiti vengono rifiutati senza modificarli. Le chiavi API sono mascherate e salvate localmente; chi può leggere il profilo può recuperarle. Limita le chiavi e ruotale se esposte. Consulta la [sicurezza](doc/it/SECURITY.md).
+
 ## Avvio rapido
 
 1. **Installa l'estensione**

@@ -10,7 +10,7 @@ English | [日本語](README.ja.md) | [Deutsch](README.de.md) | [Français](READ
 - ✅ **Comprehensive Checks**: Reviews spelling, grammar, tone, professionalism, and clarity
 - ⚠️ **Issue Detection**: Identifies potential problems like missing attachments or unclear messaging
 - 🎯 **Easy to Use**: Simply click the add-on icon in the compose window
-- 🔒 **Secure**: API keys and cache data are protected with AES-GCM encryption and stored locally in Thunderbird
+- 🔒 **Local storage**: API keys and cache data are stored locally in Thunderbird; see storage limitations below
 - 📦 **Smart Caching**: Automatically caches responses to avoid redundant API calls for the same email content
 
 ## Installation
@@ -125,8 +125,8 @@ This add-on sends your email content to Google's Gemini API for analysis. Your e
 **Security Features**:
 - API keys and custom prompts are stored locally with AES-GCM encryption
 - Cached email data is encrypted with email-specific keys
-- Profile-specific encryption isolates data between different Thunderbird profiles
-- Encryption keys are derived from profile ID and email ID
+- The settings key uses the fixed add-on ID and a stored salt; anyone who can read the profile can recover the API key
+- Use operating-system access controls and disk encryption, restrict the Google API key, and rotate it if exposed
 - See [SECURITY.md](doc/en/SECURITY.md) for details
 
 **Important**: Do not use this add-on for highly sensitive or confidential emails unless you are comfortable with them being processed by Google's AI service.
