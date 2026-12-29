@@ -136,9 +136,9 @@
     "message": "Résultats de l'analyse :",
     "description": "Heading for analysis results"
   },
-  "returnToComposeButton": {
-    "message": "Retour à la rédaction",
-    "description": "Button text to close the review and return to the compose window"
+  "closeReviewButton": {
+    "message": "Fermer la révision",
+    "description": "Button text to close the review window"
   },
   "configureApiKeyLink": {
     "message": "Configurer la clé API et l'invite personnalisée",

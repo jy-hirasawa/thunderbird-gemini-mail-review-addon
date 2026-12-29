@@ -1296,8 +1296,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
   
-  // Return to compose button
-  document.getElementById('return-to-compose').addEventListener('click', () => {
+  // Close review button
+  document.getElementById('close-review').addEventListener('click', () => {
     window.close();
   });
   

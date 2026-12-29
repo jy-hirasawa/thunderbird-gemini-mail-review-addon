@@ -136,9 +136,9 @@
     "message": "分析結果:",
     "description": "Heading for analysis results"
   },
-  "returnToComposeButton": {
-    "message": "メール作成画面に戻る",
-    "description": "Button text to close the review and return to the compose window"
+  "closeReviewButton": {
+    "message": "レビュー画面を閉じる",
+    "description": "Button text to close the review window"
   },
   "configureApiKeyLink": {
     "message": "APIキー、カスタムプロンプトを設定",
