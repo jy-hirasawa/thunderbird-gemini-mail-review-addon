@@ -33,6 +33,7 @@ function localizeUI() {
 
 const apiKeyInput = document.getElementById('api-key');
 const apiEndpointInput = document.getElementById('api-endpoint');
+const modelSelect = document.getElementById('gemini-model');
 const customPromptName1Input = document.getElementById('custom-prompt-name-1');
 const customPromptName2Input = document.getElementById('custom-prompt-name-2');
 const customPromptName3Input = document.getElementById('custom-prompt-name-3');
@@ -40,18 +41,38 @@ const customPrompt1Input = document.getElementById('custom-prompt-1');
 const customPrompt2Input = document.getElementById('custom-prompt-2');
 const customPrompt3Input = document.getElementById('custom-prompt-3');
 const cacheRetentionInput = document.getElementById('cache-retention-days');
+const privacyCheckboxes = {
+  excludeRecipients: document.getElementById('exclude-recipients'),
+  excludeQuotedText: document.getElementById('exclude-quoted-text'),
+  excludeSignature: document.getElementById('exclude-signature'),
+  maskEmailAddresses: document.getElementById('mask-email-addresses'),
+  maskPhoneNumbers: document.getElementById('mask-phone-numbers'),
+  previewBeforeSend: document.getElementById('preview-before-send'),
+  cacheEnabled: document.getElementById('cache-enabled')
+};
 const toggleButton = document.getElementById('toggle-visibility');
 const saveButton = document.getElementById('save');
 const testButton = document.getElementById('test');
 const clearCacheButton = document.getElementById('clear-cache');
 const statusDiv = document.getElementById('status');
+let settingsLoaded = false;
+let modelMigrationSucceeded = false;
+let settingsLoadError = 'errorSettingsNotLoaded';
+let geminiApi;
 
-// Default API endpoint
-const DEFAULT_API_ENDPOINT = 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent';
 // Cache retention period constants
 const DEFAULT_CACHE_RETENTION_DAYS = 7;
 const MIN_CACHE_RETENTION_DAYS = 1;
 const MAX_CACHE_RETENTION_DAYS = 365;
+const DEFAULT_PRIVACY_SETTINGS = {
+  excludeRecipients: true,
+  excludeQuotedText: true,
+  excludeSignature: true,
+  maskEmailAddresses: false,
+  maskPhoneNumbers: false,
+  previewBeforeSend: true,
+  cacheEnabled: true
+};
 
 // Sanitize custom prompt to prevent malicious content
 function sanitizeCustomPrompt(prompt) {
@@ -68,38 +89,40 @@ function sanitizeCustomPrompt(prompt) {
   return sanitized;
 }
 
-// Validate API endpoint URL to prevent SSRF attacks
-function validateApiEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    // Only allow HTTPS protocol for security
-    if (url.protocol !== 'https:') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointHttps') };
-    }
-    // Validate hostname is not a local/private address
-    const hostname = url.hostname.toLowerCase();
-    if (hostname === 'localhost' || 
-        hostname === '127.0.0.1' ||
-        hostname.startsWith('192.168.') ||
-        hostname.startsWith('10.') ||
-        hostname.match(/^172\.(1[6-9]|2[0-9]|3[0-1])\./)) {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointPrivate') };
-    }
-    // Validate it's the expected Google API domain (with flexibility for regional endpoints)
-    // Use endsWith to ensure the domain is exactly googleapis.com or a subdomain of it
-    if (!hostname.endsWith('.googleapis.com') && hostname !== 'googleapis.com' &&
-        !hostname.endsWith('.google.com') && hostname !== 'google.com') {
-      return { valid: false, error: browser.i18n.getMessage('errorEndpointDomain') };
-    }
-    return { valid: true };
-  } catch (error) {
-    return { valid: false, error: browser.i18n.getMessage('errorEndpointFormat') };
-  }
-}
-
 // Load saved settings
 async function loadSettings() {
+  settingsLoaded = false;
+  modelMigrationSucceeded = false;
+  settingsLoadError = 'errorSettingsNotLoaded';
+  saveButton.disabled = true;
+  testButton.disabled = true;
   try {
+    const background = await browser.runtime.getBackgroundPage();
+    if (!await background.modelMigration) {
+      settingsLoadError = 'errorModelMigration';
+      showStatus(browser.i18n.getMessage('errorModelMigration'), 'error');
+      return;
+    }
+    modelMigrationSucceeded = true;
+    geminiApi = background.GeminiApi;
+    const models = background.GeminiModels;
+    models.ids.forEach(id => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = id;
+      modelSelect.appendChild(option);
+    });
+    const customOption = document.createElement('option');
+    customOption.value = '';
+    customOption.textContent = browser.i18n.getMessage('modelCustom');
+    modelSelect.appendChild(customOption);
+    const syncModel = () => {
+      modelSelect.value = models.ids.find(id => models.endpoint(id) === apiEndpointInput.value.trim()) || '';
+    };
+    modelSelect.addEventListener('change', () => {
+      apiEndpointInput.value = modelSelect.value ? models.endpoint(modelSelect.value) : '';
+    });
+    apiEndpointInput.addEventListener('input', syncModel);
     const { 
       geminiApiKey, 
       geminiApiKeyEncrypted,
@@ -107,7 +130,8 @@ async function loadSettings() {
       customPrompt, // Legacy single prompt for migration
       customPromptTemplates,
       customPromptTemplatesEncrypted,
-      cacheRetentionDays 
+      cacheRetentionDays,
+      ...privacySettings
     } = await browser.storage.local.get([
       'geminiApiKey',
       'geminiApiKeyEncrypted',
@@ -115,22 +139,20 @@ async function loadSettings() {
       'customPrompt',
       'customPromptTemplates',
       'customPromptTemplatesEncrypted',
-      'cacheRetentionDays'
+      'cacheRetentionDays',
+      ...Object.keys(DEFAULT_PRIVACY_SETTINGS)
     ]);
     
     // Try to load encrypted API key first
     let apiKey = null;
-    if (geminiApiKeyEncrypted) {
+    if (geminiApiKeyEncrypted !== undefined) {
       try {
         apiKey = await window.CryptoUtils.decryptSettings(geminiApiKeyEncrypted);
         apiKeyInput.value = apiKey;
       } catch (error) {
-        console.error('Error decrypting API key:', error);
-        // Fall back to unencrypted if decryption fails
-        if (geminiApiKey) {
-          apiKey = geminiApiKey;
-          apiKeyInput.value = apiKey;
-        }
+        settingsLoadError = 'errorEncryptedSettings';
+        showStatus(browser.i18n.getMessage(settingsLoadError), 'error');
+        return;
       }
     } else if (geminiApiKey) {
       // Legacy unencrypted API key
@@ -139,17 +161,20 @@ async function loadSettings() {
     }
     
     // Set API endpoint to saved value or default
-    apiEndpointInput.value = geminiApiEndpoint || DEFAULT_API_ENDPOINT;
+    apiEndpointInput.value = geminiApiEndpoint === undefined
+      ? models.endpoint(models.defaultId) : String(geminiApiEndpoint ?? '');
+    syncModel();
     
     // Try to load encrypted custom prompt templates first
     let templates = null;
-    if (customPromptTemplatesEncrypted) {
+    if (customPromptTemplatesEncrypted !== undefined) {
       try {
         templates = await window.CryptoUtils.decryptSettings(customPromptTemplatesEncrypted);
       } catch (error) {
-        console.error('Error decrypting custom prompt templates:', error);
-        // Fall back to unencrypted if decryption fails
-        templates = customPromptTemplates;
+        console.error('Error decrypting custom prompt templates');
+        settingsLoadError = 'errorEncryptedSettings';
+        showStatus(browser.i18n.getMessage(settingsLoadError), 'error');
+        return;
       }
     } else {
       templates = customPromptTemplates;
@@ -177,16 +202,35 @@ async function loadSettings() {
     
     // Set cache retention days to saved value or default
     cacheRetentionInput.value = cacheRetentionDays ?? DEFAULT_CACHE_RETENTION_DAYS;
+    for (const [key, checkbox] of Object.entries(privacyCheckboxes)) {
+      checkbox.checked = typeof privacySettings[key] === 'boolean'
+        ? privacySettings[key] : DEFAULT_PRIVACY_SETTINGS[key];
+    }
+    settingsLoaded = true;
+    saveButton.disabled = false;
+    testButton.disabled = false;
   } catch (error) {
-    console.error('Error loading settings:', error);
+    console.error('Error loading settings');
+    saveButton.disabled = true;
+    testButton.disabled = true;
   }
+}
+
+function settingsReady() {
+  if (settingsLoaded && modelMigrationSucceeded) return true;
+  showStatus(browser.i18n.getMessage(settingsLoadError), 'error');
+  return false;
 }
 
 // Save settings
 async function saveSettings() {
+  if (!settingsReady()) return;
   const apiKey = apiKeyInput.value.trim();
   const apiEndpoint = apiEndpointInput.value.trim();
   const cacheRetentionDays = parseInt(cacheRetentionInput.value, 10);
+  const updatedPrivacySettings = Object.fromEntries(
+    Object.entries(privacyCheckboxes).map(([key, checkbox]) => [key, checkbox.checked])
+  );
   
   // Get custom prompt templates
   const customPromptTemplates = {
@@ -215,9 +259,9 @@ async function saveSettings() {
   }
   
   // Validate API endpoint for security
-  const endpointValidation = validateApiEndpoint(apiEndpoint);
+  const endpointValidation = geminiApi.validateEndpoint(apiEndpoint);
   if (!endpointValidation.valid) {
-    showStatus(endpointValidation.error, 'error');
+    showStatus(browser.i18n.getMessage(endpointValidation.error), 'error');
     return;
   }
   
@@ -228,30 +272,51 @@ async function saveSettings() {
   }
   
   try {
-    // Encrypt sensitive data
-    const encryptedApiKey = await window.CryptoUtils.encryptSettings(apiKey);
-    const encryptedCustomPromptTemplates = await window.CryptoUtils.encryptSettings(customPromptTemplates);
-    
-    await browser.storage.local.set({ 
-      geminiApiKeyEncrypted: encryptedApiKey,
-      geminiApiEndpoint: apiEndpoint,
-      customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
-      cacheRetentionDays: cacheRetentionDays
+    const background = await browser.runtime.getBackgroundPage();
+    await background.withSettingsMutation(async () => {
+      const current = await browser.storage.local.get([
+        'geminiApiKeyEncrypted', 'customPromptTemplatesEncrypted'
+      ]);
+      for (const field of ['geminiApiKeyEncrypted', 'customPromptTemplatesEncrypted']) {
+        if (current[field] !== undefined) {
+          await window.CryptoUtils.decryptSettings(current[field]);
+        }
+      }
+      const encryptedApiKey = await window.CryptoUtils.encryptSettings(apiKey);
+      const encryptedCustomPromptTemplates = await window.CryptoUtils.encryptSettings(customPromptTemplates);
+      background.invalidateCacheWrites();
+      await background.withCacheMutation(async () => {
+        await browser.storage.local.set({
+          geminiApiKeyEncrypted: encryptedApiKey,
+          geminiApiEndpoint: apiEndpoint,
+          customPromptTemplatesEncrypted: encryptedCustomPromptTemplates,
+          cacheRetentionDays: cacheRetentionDays,
+          ...updatedPrivacySettings
+        });
+        background.invalidateCacheWrites();
+        if (!updatedPrivacySettings.cacheEnabled) {
+          await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+        }
+      });
+      const saved = await browser.storage.local.get([
+        'geminiApiKeyEncrypted', 'customPromptTemplatesEncrypted'
+      ]);
+      if (saved.geminiApiKeyEncrypted !== encryptedApiKey ||
+          saved.customPromptTemplatesEncrypted !== encryptedCustomPromptTemplates) {
+        throw new Error('Encrypted settings were not saved');
+      }
+      await browser.storage.local.remove(['geminiApiKey', 'customPrompt', 'customPromptTemplates']);
     });
-    
-    // Remove legacy unencrypted fields after successful save
-    // This migration is safe because encrypted versions were just saved successfully
-    await browser.storage.local.remove(['geminiApiKey', 'customPrompt', 'customPromptTemplates']);
     
     showStatus(browser.i18n.getMessage('successSaved'), 'success');
   } catch (error) {
-    console.error('Error saving settings:', error);
-    showStatus(browser.i18n.getMessage('errorSaving') + ' ' + error.message, 'error');
+    showStatus(browser.i18n.getMessage('errorSaving'), 'error');
   }
 }
 
 // Test API connection
 async function testConnection() {
+  if (!settingsReady()) return;
   const apiKey = apiKeyInput.value.trim();
   const apiEndpoint = apiEndpointInput.value.trim();
   
@@ -266,9 +331,9 @@ async function testConnection() {
   }
   
   // Validate API endpoint for security
-  const endpointValidation = validateApiEndpoint(apiEndpoint);
+  const endpointValidation = geminiApi.validateEndpoint(apiEndpoint);
   if (!endpointValidation.valid) {
-    showStatus(endpointValidation.error, 'error');
+    showStatus(browser.i18n.getMessage(endpointValidation.error), 'error');
     return;
   }
   
@@ -282,36 +347,10 @@ async function testConnection() {
   testButton.textContent = browser.i18n.getMessage('testingButton');
   
   try {
-    const response = await fetch(apiEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: 'Hello, this is a test. Please respond with "OK".'
-          }]
-        }]
-      })
-    });
-    
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(`API Error: ${response.status} - ${errorData.error?.message || response.statusText}`);
-    }
-    
-    const data = await response.json();
-    
-    if (data.candidates && data.candidates.length > 0) {
-      showStatus(browser.i18n.getMessage('successTestConnection'), 'success');
-    } else {
-      showStatus(browser.i18n.getMessage('errorTestUnexpectedResponse'), 'error');
-    }
+    await geminiApi.request(apiEndpoint, apiKey, 'Reply with OK.');
+    showStatus(browser.i18n.getMessage('successTestConnection'), 'success');
   } catch (error) {
-    console.error('Error testing connection:', error);
-    showStatus(browser.i18n.getMessage('errorTestConnectionFailed') + ' ' + error.message, 'error');
+    showStatus(browser.i18n.getMessage(geminiApi.messageId(error)), 'error');
   } finally {
     testButton.disabled = false;
     testButton.textContent = browser.i18n.getMessage('testButton');
@@ -336,11 +375,15 @@ async function clearCache() {
   }
   
   try {
-    await browser.storage.local.remove(['geminiCache', 'lastCheckedHashes']);
+    const background = await browser.runtime.getBackgroundPage();
+    background.invalidateCacheWrites();
+    await background.withCacheMutation(() =>
+      browser.storage.local.remove(['geminiCache', 'lastCheckedHashes'])
+    );
     showStatus(browser.i18n.getMessage('successCacheCleared'), 'success');
   } catch (error) {
-    console.error('Error clearing cache:', error);
-    showStatus(browser.i18n.getMessage('errorClearingCache') + ' ' + error.message, 'error');
+    console.error('Error clearing cache');
+    showStatus(browser.i18n.getMessage('errorClearingCache'), 'error');
   }
 }
 

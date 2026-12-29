@@ -39,6 +39,11 @@
     "message": "Nascondi",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "Modello:", "description": "Label for model selection" },
+  "modelCustom": { "message": "Endpoint personalizzato", "description": "Custom endpoint selection" },
+  "errorSettingsNotLoaded": { "message": "Le impostazioni sono ancora in caricamento o non è stato possibile caricarle. Ricarica la pagina delle impostazioni e riprova.", "description": "Settings actions before settings load" },
+  "errorEncryptedSettings": { "message": "Impossibile leggere le impostazioni crittografate. Non sono state sostituite. Ripristina il profilo Thunderbird da un backup e riprova.", "description": "Encrypted settings could not be decrypted" },
+  "errorModelMigration": { "message": "Migrazione delle impostazioni non riuscita. Riavviare Thunderbird prima di salvare le impostazioni.", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "Endpoint API:",
     "description": "Label for API endpoint input"
@@ -131,13 +136,9 @@
     "message": "Risultati dell'analisi:",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "Invia comunque",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "Modifica email",
-    "description": "Button text to edit email"
+  "closeReviewButton": {
+    "message": "Chiudi revisione",
+    "description": "Button text to close the review window"
   },
   "configureApiKeyLink": {
     "message": "Configura chiave API e prompt personalizzato",
@@ -199,6 +200,18 @@
     "message": "Seleziona modello di prompt personalizzato:",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "Modello 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "Modello 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "Modello 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "Analizza email",
     "description": "Button text to start analysis"
@@ -240,7 +253,7 @@
     "description": "Label for cache management section"
   },
   "cacheManagementDescription": {
-    "message": "I dati nella cache includono il contenuto delle email e i risultati dell'analisi. Cancella la cache per rimuovere tutti i dati email memorizzati.",
+    "message": "Nella cache vengono salvati solo risultati di revisione crittografati e timestamp; i risultati potrebbero comunque contenere informazioni personali o riservate. Disattivando la cache vengono eliminati i risultati e gli hash delle schede esistenti.",
     "description": "Description for cache management feature"
   },
   "clearCacheButton": {
@@ -264,7 +277,7 @@
     "description": "Label for security notice"
   },
   "aboutDescription3": {
-    "message": "La tua chiave API e la cache delle email sono memorizzate localmente nell'archivio di Thunderbird. La cache include oggetti delle email, destinatari e contenuto del corpo. Per email sensibili, considera di disabilitare la cache o di cancellarla regolarmente utilizzando l'opzione di gestione cache sopra.",
+    "message": "La chiave API viene memorizzata localmente in Thunderbird. Quando la cache è attiva, salva solo risultati di revisione crittografati e timestamp; i risultati potrebbero comunque contenere informazioni personali o riservate. Disattivando la cache vengono eliminati i risultati esistenti.",
     "description": "Third paragraph of about description - security notice"
   },
   "composeActionTitle": {
@@ -287,6 +300,19 @@
     "message": "Formato URL dell'endpoint API non valido",
     "description": "Error message when API endpoint URL format is invalid"
   },
+  "errorEndpointPort": { "message": "L'endpoint API deve usare la porta HTTPS standard (443).", "description": "API endpoint port validation error" },
+  "errorEndpointCredentials": { "message": "L'endpoint API non deve includere nome utente o password.", "description": "API endpoint user information validation error" },
+  "errorEndpointQuery": { "message": "L'endpoint API non deve includere parametri di query o frammenti.", "description": "API endpoint query and fragment validation error" },
+  "errorEndpointPath": { "message": "L'endpoint API deve essere un endpoint del modello Gemini generateContent.", "description": "API endpoint path validation error" },
+  "errorApiAuthentication": { "message": "Gemini ha rifiutato la chiave API o le relative autorizzazioni. Controlla la chiave API e le impostazioni Google AI.", "description": "Gemini API authentication error" },
+  "errorApiRateLimit": { "message": "È stato raggiunto il limite di richieste o di quota Gemini. Attendi e riprova.", "description": "Gemini API rate limit error" },
+  "errorApiModelUnavailable": { "message": "Il modello Gemini selezionato non è stato trovato o non è disponibile.", "description": "Gemini model unavailable error" },
+  "errorApiServer": { "message": "Il servizio Gemini è temporaneamente non disponibile. Riprova più tardi.", "description": "Gemini API server error" },
+  "errorApiRequestFailed": { "message": "Impossibile completare la richiesta Gemini. Controlla le impostazioni e riprova.", "description": "Generic Gemini API request error" },
+  "errorApiInvalidResponse": { "message": "Gemini ha restituito una risposta non valida.", "description": "Invalid Gemini API response error" },
+  "errorApiEmptyResponse": { "message": "Gemini non ha restituito alcun testo di revisione.", "description": "Empty Gemini response error" },
+  "errorApiTimeout": { "message": "La richiesta Gemini è scaduta dopo 30 secondi. Riprova.", "description": "Gemini API timeout error" },
+  "errorApiNetwork": { "message": "Impossibile connettersi a Gemini. Controlla la connessione di rete e riprova.", "description": "Gemini API network error" },
   "errorDecryptApiKey": {
     "message": "Impossibile decifrare la chiave API. Riconfigurare le impostazioni.",
     "description": "Error message when API key decryption fails"
@@ -302,5 +328,19 @@
   "emailEmptyBody": {
     "message": "(Corpo vuoto)",
     "description": "Placeholder text used in AI prompt when email body is empty"
-  }
+  },
+  "privacySettingsLabel": { "message": "Protezione della privacy:", "description": "Heading for privacy controls" },
+  "excludeRecipientsLabel": { "message": "Escludi i destinatari del campo A", "description": "Privacy setting to omit compose recipients from the request" },
+  "excludeQuotedTextLabel": { "message": "Escludi le citazioni nelle risposte e negli inoltri", "description": "Privacy setting to remove recognized quoted text" },
+  "excludeSignatureLabel": { "message": "Escludi la firma email", "description": "Privacy setting to remove recognized signature text" },
+  "maskEmailAddressesLabel": { "message": "Maschera gli indirizzi email", "description": "Privacy setting to mask email addresses in request content" },
+  "maskPhoneNumbersLabel": { "message": "Maschera i numeri di telefono", "description": "Privacy setting to mask likely phone numbers in request content" },
+  "previewBeforeSendLabel": { "message": "Mostra la richiesta API prima dell'invio", "description": "Privacy setting requiring approval before sending email content to Gemini" },
+  "cacheEnabledLabel": { "message": "Salva i risultati nella cache", "description": "Privacy setting controlling local review-result caching" },
+  "privacyLimitationsDescription": { "message": "Queste euristiche possono non rilevare alcune informazioni o rimuovere contenuti involontariamente. Non garantiscono la rimozione di tutti i dati personali o riservati.", "description": "Limitation of automatic privacy processing" },
+  "previewHeading": { "message": "Controlla la richiesta API", "description": "Heading for the request preview" },
+  "previewModelLabel": { "message": "Modello:", "description": "Label for the model shown in the request preview" },
+  "previewPromptLabel": { "message": "Corpo della richiesta Gemini (istruzioni di sistema e dati da esaminare):", "description": "Label for the exact request body" },
+  "previewApproveButton": { "message": "Invia a Gemini", "description": "Button to approve sending the previewed request" },
+  "previewCancelButton": { "message": "Annulla", "description": "Button to cancel the previewed request" }
 }

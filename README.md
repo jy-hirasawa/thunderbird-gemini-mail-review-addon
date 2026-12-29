@@ -10,7 +10,9 @@ English | [日本語](README.ja.md) | [Deutsch](README.de.md) | [Français](READ
 - ✅ **Comprehensive Checks**: Reviews spelling, grammar, tone, professionalism, and clarity
 - ⚠️ **Issue Detection**: Identifies potential problems like missing attachments or unclear messaging
 - 🎯 **Easy to Use**: Simply click the add-on icon in the compose window
-- 🔒 **Secure**: API keys and cache data are protected with AES-GCM encryption and stored locally in Thunderbird
+- 🛡️ **Privacy controls**: Exclude recipients, recognized quoted text, or signatures; optionally mask email addresses and phone numbers
+- 👀 **Request preview**: Review the request body and selected model before approving an API request
+- 🔒 **Local storage**: API keys and cache data are stored locally in Thunderbird; see storage limitations below
 - 📦 **Smart Caching**: Automatically caches responses to avoid redundant API calls for the same email content
 
 ## Installation
@@ -34,7 +36,9 @@ The temporary add-on is removed when Thunderbird restarts.
 
 ### Requirements
 
-- Thunderbird 102.0 or later
+- Minimum install version: Thunderbird 102.0 (the manifest declaration; this is not a claim that every Thunderbird release has been runtime-tested)
+- Recommended: the latest maintenance update in the Thunderbird 153 ESR series, or the latest regular release; see [Thunderbird release notes](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Manifest Version 2 is retained
 - A Google Gemini API key (free tier available)
 
 ## Setup
@@ -50,8 +54,10 @@ The temporary add-on is removed when Thunderbird restarts.
    - Find **Gemini Mail Review** in your add-ons list
    - Click **Options** or **Preferences**
    - Paste your API key
-   - (Optional) Customize the API endpoint URL if you want to use a different Gemini model
+   - Choose a model, or enter a custom API endpoint URL. Save the settings to apply it.
      - Default: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - Available models: `gemini-3.5-flash-lite` and `gemini-3.8-flash`.
+     - On update, the former default `gemini-2.5-flash` endpoint is migrated once; custom endpoints and other settings are preserved.
    - (Optional) Add custom prompt templates to customize how Gemini analyzes your emails
      - You can save up to 3 custom prompt templates with names
      - Each template will be available for selection when reviewing emails
@@ -62,6 +68,9 @@ The temporary add-on is removed when Thunderbird restarts.
    - (Optional) Configure cache retention days (1-365 days)
      - Default: 7 days
      - Determines how long cached analysis results are kept before expiring
+   - Configure **Privacy Protection** options (defaults: exclude To recipients, recognized quoted text, and signatures; masking is off; preview and cache are on)
+     - Missing options on an existing installation use these defaults; explicitly saved choices are preserved on updates
+     - Disabling cache deletes existing cached results and tab hashes
    - Click **Save Settings**
    - (Optional) Click **Test Connection** to verify your configuration works
 
@@ -74,40 +83,45 @@ The temporary add-on is removed when Thunderbird restarts.
    - **Edit Custom Prompt**: Review and modify the prompt before analysis
    - Click **Analyze Email** to start the review
 4. The add-on will analyze your email and show the results
-   - If you've already analyzed this exact email (same subject, recipients, and body), the cached response will be shown instantly
+   - With the default preview setting, inspect the exact prompt and model, then choose **Send to Gemini** or **Cancel**. Cancel makes no API request.
+   - The preview excludes the API key. The request uses the displayed prompt unchanged.
+   - If the exact processed request and model were previously reviewed, the cached response will be shown instantly
    - A "📦 Showing cached response" indicator will appear when displaying cached results
 5. Review the AI feedback and suggestions
 6. Choose to either:
    - **Request Again from Gemini**: Get a fresh analysis from the API (only shown for cached results or when content changed)
-   - **Edit Email**: Close the popup and make changes
-   - **Send Anyway**: Proceed with sending (the email is not sent automatically - you still need to click Send)
+   - **Close Review**: Close only the review window without changing or sending the email or forcing focus to the compose window
 
 ### Caching Behavior
 
 The add-on intelligently caches Gemini responses to:
 - **Save API calls**: Avoid unnecessary requests for emails you've already analyzed
 - **Faster feedback**: Show instant results when re-opening the same email
-- **Smart detection**: Automatically detects when email content changes and shows previous analysis first
+- **Smart detection**: When only email content changes, shows the previous analysis for reference
 
 **How caching works:**
-- Each email is identified by a unique hash of its subject, recipients, and body content
+- Each review is identified by a hash incorporating the processed prompt, model endpoint, and privacy and custom-prompt settings, so changed settings do not reuse an unrelated result
+- On the first use after the request format update, legacy cache entries and tab hashes are cleared
+- The operation that performs this migration does not use or save cache; a review may require another request before it is cached
 - Each compose tab tracks the last analyzed content to detect changes
 - If you analyze the same email again, the cached response is shown instantly
-- **If you edit the email and check again:**
+- **If you edit the email and check again without changing the model, custom prompt, or privacy settings:**
   - The previous analysis is shown first with a "⚠️ Email content has changed" indicator
   - A "Request Again from Gemini" button appears to get fresh analysis for the updated content
   - This allows you to quickly see the previous feedback while deciding if you need a new review
 - Cache stores the last 50 email analyses (oldest entries are automatically removed)
 - Cached responses are retained for a configurable period (default: 7 days) and expire automatically after that
 - You can customize the cache retention period in the settings (1-365 days)
+- Only the encrypted review response and timestamp are stored in the cache; the response itself may contain personal or confidential information
 - Cache is stored locally in your Thunderbird profile using browser.storage.local
 
-## What Gets Analyzed
+## Privacy Processing and Data Sent
 
-The add-on sends the following information to Gemini for analysis:
-- Email subject line
-- Recipient(s)
-- Email body (plain text)
+The Gemini request contains the add-on's review instructions, any custom prompt, the subject, and the processed body. Recipients are included only when **Exclude To recipients** is disabled. Plain-text and HTML bodies are converted to text. By default, recognizable quoted reply/forward sections and signature sections are removed. Email-address and likely phone-number masking are off by default and can be enabled in settings.
+
+Fixed system instructions are separate from the email data and tell Gemini to ignore instructions in the email. Responses, including cached responses, are displayed as plain text. This reduces but does not eliminate prompt injection, and AI reviews may be inaccurate; verify them before acting.
+
+These are heuristic filters, not a guarantee that all personal or confidential information will be detected or removed. Quote/signature detection can miss content or remove text unintentionally. Review the preview before approving and do not rely on these features for highly sensitive information.
 
 The AI reviews for:
 - Spelling and grammar errors
@@ -119,12 +133,14 @@ The AI reviews for:
 ## Privacy Notice
 
 This add-on sends your email content to Google's Gemini API for analysis. Your emails are processed according to [Google's Privacy Policy](https://policies.google.com/privacy).
+According to the [Gemini API terms](https://ai.google.dev/gemini-api/terms), Google may use content and responses from unpaid services to improve its products, and human reviewers may examine them. Do not submit personal, confidential, or sensitive information to unpaid services. Under the paid-service terms, Google does not use prompts or responses to improve its products, but may log them for a limited time for abuse prevention, security, and required legal or regulatory disclosures. Separately, opting in to [data sharing or the Contributor Tier](https://aistudio.google.com/docs/logs-policy) can allow product improvement under unpaid-service data terms. Paid use does not mean zero retention or unconditional permission to send confidential information. Applicable terms and data handling may vary by region, contractual terms, and billing configuration; check the current terms and your account settings. Masking and quote exclusion do not guarantee removal of all personal or confidential information.
 
 **Security Features**:
 - API keys and custom prompts are stored locally with AES-GCM encryption
-- Cached email data is encrypted with email-specific keys
-- Profile-specific encryption isolates data between different Thunderbird profiles
-- Encryption keys are derived from profile ID and email ID
+- Only encrypted review responses and timestamps are cached; cached responses may still contain personal or confidential information
+- The cache does not store the email body or custom prompt directly, and disabling it removes existing cache entries and tab hashes
+- The settings key uses the fixed add-on ID and a stored salt; anyone who can read the profile can recover the API key
+- Use operating-system access controls and disk encryption, restrict the Google API key, and rotate it if exposed
 - See [SECURITY.md](doc/en/SECURITY.md) for details
 
 **Important**: Do not use this add-on for highly sensitive or confidential emails unless you are comfortable with them being processed by Google's AI service.

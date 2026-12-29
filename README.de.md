@@ -10,7 +10,9 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 - ✅ **Umfassende Prüfungen**: Überprüft Rechtschreibung, Grammatik, Tonfall, Professionalität und Klarheit
 - ⚠️ **Problemerkennung**: Identifiziert potenzielle Probleme wie fehlende Anhänge oder unklare Nachrichten
 - 🎯 **Einfach zu bedienen**: Klicken Sie einfach auf das Add-on-Symbol im Verfassen-Fenster
-- 🔒 **Sicher**: API-Schlüssel und Cache-Daten sind mit AES-GCM-Verschlüsselung geschützt und lokal in Thunderbird gespeichert
+- 🛡️ **Datenschutzoptionen**: Empfänger, erkannte Zitate und Signaturen ausschließen; E-Mail-Adressen und Telefonnummern optional maskieren
+- 👀 **Anfragevorschau**: Exakten verarbeiteten Prompt und das ausgewählte Modell vor dem Senden prüfen
+- 🔒 **Lokale Speicherung**: API-Schlüssel und Cache-Daten werden lokal in Thunderbird gespeichert; Einschränkungen siehe unten
 - 📦 **Intelligentes Caching**: Speichert automatisch Antworten zwischen, um redundante API-Aufrufe für denselben E-Mail-Inhalt zu vermeiden
 
 ## Installation
@@ -25,7 +27,9 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 
 ### Anforderungen
 
-- Thunderbird 102.0 oder höher
+- Mindestversion für die Installation: Thunderbird 102.0 (Angabe im Manifest; keine Aussage, dass jede Thunderbird-Version praktisch getestet wurde)
+- Empfohlen: das neueste Wartungsupdate der Thunderbird-153-ESR-Reihe oder die neueste reguläre Version; siehe [Thunderbird-Versionshinweise](https://www.thunderbird.net/en-US/thunderbird/releases/)
+- Manifest Version 2 wird beibehalten
 - Ein Google Gemini API-Schlüssel (kostenlose Version verfügbar)
 
 ## Einrichtung
@@ -41,8 +45,9 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
    - Finden Sie **Gemini Mail Review** in Ihrer Add-on-Liste
    - Klicken Sie auf **Einstellungen** oder **Optionen**
    - Fügen Sie Ihren API-Schlüssel ein
-   - (Optional) Passen Sie die API-Endpunkt-URL an, wenn Sie ein anderes Gemini-Modell verwenden möchten
+   - Wählen Sie ein Modell aus oder geben Sie einen benutzerdefinierten API-Endpunkt ein und speichern Sie die Einstellungen
      - Standard: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
+     - Verfügbare Auswahl: `gemini-3.5-flash-lite` und `gemini-3.8-flash`. Der alte Standard `gemini-2.5-flash` wird bei der Aktualisierung einmalig migriert; benutzerdefinierte Endpunkte und andere Einstellungen bleiben erhalten.
    - (Optional) Fügen Sie benutzerdefinierte Eingabeaufforderungsvorlagen hinzu, um anzupassen, wie Gemini Ihre E-Mails analysiert
      - Sie können bis zu 3 benutzerdefinierte Eingabeaufforderungsvorlagen mit Namen speichern
      - Jede Vorlage ist bei der Überprüfung von E-Mails zur Auswahl verfügbar
@@ -53,6 +58,9 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
    - (Optional) Konfigurieren Sie die Cache-Aufbewahrungstage (1-365 Tage)
      - Standard: 7 Tage
      - Bestimmt, wie lange zwischengespeicherte Analyseergebnisse aufbewahrt werden, bevor sie ablaufen
+   - Prüfen Sie die Optionen unter **Datenschutz**. Standardmäßig werden das An-Feld, erkannte zitierte Texte und erkannte Signaturabschnitte ausgeschlossen; E-Mail- und Telefonnummernmaskierung ist deaktiviert. Vorschau und Cache sind aktiviert.
+     - Fehlende Einstellungen bei bestehenden Installationen verwenden diese Standardwerte; ausdrücklich gespeicherte Einstellungen bleiben bei Updates erhalten.
+     - Beim Deaktivieren des Caches werden vorhandene Cache-Einträge und Tab-Hashes gelöscht.
    - Klicken Sie auf **Einstellungen speichern**
    - (Optional) Klicken Sie auf **Verbindung testen**, um zu überprüfen, ob Ihre Konfiguration funktioniert
 
@@ -65,40 +73,44 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
    - **Benutzerdefinierte Eingabeaufforderung bearbeiten**: Überprüfen und ändern Sie die Eingabeaufforderung vor der Analyse
    - Klicken Sie auf **E-Mail analysieren**, um die Überprüfung zu starten
 4. Das Add-on analysiert Ihre E-Mail und zeigt die Ergebnisse an
-   - Wenn Sie diese exakte E-Mail bereits analysiert haben (gleicher Betreff, Empfänger und Inhalt), wird die zwischengespeicherte Antwort sofort angezeigt
+   - Mit der standardmäßig aktivierten Vorschau prüfen Sie den exakten Prompt und das Modell und wählen dann **An Gemini senden** oder **Abbrechen**. Abbrechen sendet keine API-Anfrage.
+   - Der API-Schlüssel wird nicht in der Vorschau angezeigt; die Anfrage verwendet den unveränderten angezeigten Prompt.
+   - Wenn dieselbe verarbeitete Anfrage und derselbe Endpunkt bereits geprüft wurden, wird das Cache-Ergebnis sofort angezeigt
    - Ein Indikator "📦 Zwischengespeicherte Antwort wird angezeigt" erscheint bei der Anzeige zwischengespeicherter Ergebnisse
 5. Überprüfen Sie das KI-Feedback und die Vorschläge
 6. Wählen Sie entweder:
    - **Erneut von Gemini anfordern**: Holen Sie eine neue Analyse von der API (wird nur für zwischengespeicherte Ergebnisse oder bei geändertem Inhalt angezeigt)
-   - **E-Mail bearbeiten**: Schließen Sie das Popup und nehmen Sie Änderungen vor
-   - **Trotzdem senden**: Fahren Sie mit dem Senden fort (die E-Mail wird nicht automatisch gesendet - Sie müssen noch auf Senden klicken)
+   - **Überprüfung schließen**: Schließen Sie nur das Überprüfungsfenster, ohne die E-Mail zu ändern oder zu senden oder den Fokus auf das Verfassen-Fenster zu erzwingen
 
 ### Caching-Verhalten
 
 Das Add-on speichert Gemini-Antworten intelligent zwischen, um:
 - **API-Aufrufe zu sparen**: Unnötige Anfragen für bereits analysierte E-Mails vermeiden
 - **Schnelleres Feedback**: Sofortige Ergebnisse beim erneuten Öffnen derselben E-Mail anzeigen
-- **Intelligente Erkennung**: Erkennt automatisch, wenn sich der E-Mail-Inhalt ändert, und zeigt zuerst die vorherige Analyse an
+- **Intelligente Erkennung**: Erkennt Inhaltsänderungen und zeigt eine vorherige Analyse nur dann zuerst an, wenn Modell/Endpunkt, benutzerdefinierter Prompt und Datenschutzeinstellungen unverändert sind
 
 **Wie Caching funktioniert:**
-- Jede E-Mail wird durch einen eindeutigen Hash aus Betreff, Empfängern und Inhalt identifiziert
+- Jede Prüfung wird anhand eines Hashes des exakten verarbeiteten Prompts, des Modell-Endpunkts und eines Fingerabdrucks der Datenschutz-/Prompt-Konfiguration identifiziert; geänderte Prompts, Modelle oder diese Einstellungen verwenden daher nicht versehentlich ein anderes Ergebnis
+- Bei der ersten Cache-Nutzung nach diesem Datenschutzupdate werden alte Cache-Einträge und Tab-Hashes einmalig gelöscht, da die vorherigen Schlüssel ein anderes Anfrageformat verwendeten. Die Prüfung, bei der diese Migration stattfindet, wird absichtlich nicht zwischengespeichert; führen Sie die Prüfung erneut aus, damit das Ergebnis im Cache gespeichert werden kann.
 - Jede Verfassen-Registerkarte verfolgt den zuletzt analysierten Inhalt, um Änderungen zu erkennen
 - Wenn Sie dieselbe E-Mail erneut analysieren, wird die zwischengespeicherte Antwort sofort angezeigt
 - **Wenn Sie die E-Mail bearbeiten und erneut überprüfen:**
+  - Das vorherige Ergebnis wird nur angezeigt, wenn Modell/Endpunkt, benutzerdefinierter Prompt und Datenschutzeinstellungen unverändert sind; andernfalls wird kein altes Ergebnis als veraltet angezeigt.
   - Die vorherige Analyse wird zuerst mit einem Indikator "⚠️ E-Mail-Inhalt hat sich geändert" angezeigt
   - Eine Schaltfläche "Erneut von Gemini anfordern" erscheint, um eine neue Analyse für den aktualisierten Inhalt zu erhalten
   - Dies ermöglicht es Ihnen, schnell das vorherige Feedback zu sehen, während Sie entscheiden, ob Sie eine neue Überprüfung benötigen
 - Der Cache speichert die letzten 50 E-Mail-Analysen (älteste Einträge werden automatisch entfernt)
 - Zwischengespeicherte Antworten werden für einen konfigurierbaren Zeitraum (Standard: 7 Tage) aufbewahrt und laufen danach automatisch ab
 - Sie können den Cache-Aufbewahrungszeitraum in den Einstellungen anpassen (1-365 Tage)
+- Der Cache ist standardmäßig aktiviert. Er speichert nur die verschlüsselte Gemini-Antwort und den Zeitstempel, nicht direkt den ursprünglichen E-Mail-Text oder den benutzerdefinierten Prompt. Die Antwort selbst kann personenbezogene oder vertrauliche Informationen enthalten.
+- Deaktivieren des Caches löscht vorhandene Cache-Einträge und Tab-Hashes; laufende Anfragen können sie nicht erneut speichern. Bei erneutem Aktivieren ist der Cache leer. Sie können auch **Alle zwischengespeicherten Daten löschen** in den Einstellungen verwenden.
 - Der Cache wird lokal in Ihrem Thunderbird-Profil mit browser.storage.local gespeichert
 
-## Was wird analysiert
+## Datenschutzverarbeitung und übermittelte Daten
 
-Das Add-on sendet die folgenden Informationen zur Analyse an Gemini:
-- E-Mail-Betreffzeile
-- Empfänger
-- E-Mail-Text (Klartext)
+Die Gemini-Anfrage enthält die Prüfanweisungen des Add-ons, einen ausgewählten benutzerdefinierten Prompt, den Betreff und den verarbeiteten Nachrichtentext. Anhänge werden nicht einbezogen. Das An-Feld wird standardmäßig ausgelassen; erkannte Adressen der Empfänger werden außerdem aus Betreff, Text und benutzerdefiniertem Prompt entfernt. Erkannte zitierte Antwort-/Weiterleitungsabschnitte und Signaturabschnitte werden ebenfalls standardmäßig entfernt. Klartext- und HTML-Nachrichten werden in Text umgewandelt. E-Mail-Adressen und mutmaßliche Telefonnummern werden standardmäßig nicht maskiert.
+
+Diese Filter verwenden Heuristiken und können persönliche oder vertrauliche Informationen übersehen oder unbeabsichtigt Text entfernen. Sie garantieren keine Anonymisierung. Prüfen Sie die Vorschau vor der Freigabe und verlassen Sie sich bei hochsensiblen Inhalten nicht auf diese Funktionen.
 
 Die KI überprüft auf:
 - Rechtschreib- und Grammatikfehler
@@ -110,12 +122,15 @@ Die KI überprüft auf:
 ## Datenschutzhinweis
 
 Dieses Add-on sendet Ihren E-Mail-Inhalt zur Analyse an Google's Gemini API. Ihre E-Mails werden gemäß [Google's Datenschutzerklärung](https://policies.google.com/privacy) verarbeitet.
+Laut den [Gemini-API-Bedingungen](https://ai.google.dev/gemini-api/terms) kann Google Inhalte und Antworten kostenloser Dienste zur Produktverbesserung verwenden; menschliche Prüfer können sie einsehen. Senden Sie keine personenbezogenen, vertraulichen oder sensiblen Informationen an kostenlose Dienste. Nach den Bedingungen für kostenpflichtige Dienste verwendet Google Prompts und Antworten nicht zur Produktverbesserung, kann sie jedoch zur Missbrauchsverhinderung, Sicherheit und für gesetzlich oder regulatorisch erforderliche Offenlegungen begrenzt protokollieren. Bei gesonderter Teilnahme an [Datenfreigabe oder Contributor Tier](https://aistudio.google.com/docs/logs-policy) können Daten nach den Bedingungen für kostenlose Dienste zur Produktverbesserung verwendet werden. Kostenpflichtige Nutzung bedeutet weder, dass nichts gespeichert wird, noch dass vertrauliche Informationen bedingungslos gesendet werden dürfen. Bedingungen und Datenverarbeitung können je nach Region, Vertrag und Abrechnungskonfiguration variieren; prüfen Sie die aktuellen Bedingungen und Ihre Kontoeinstellungen. Maskierung und Zitatausschluss garantieren nicht die vollständige Entfernung personenbezogener oder vertraulicher Informationen.
 
 **Sicherheitsfunktionen**:
 - API-Schlüssel und benutzerdefinierte Eingabeaufforderungen werden lokal mit AES-GCM-Verschlüsselung gespeichert
-- Zwischengespeicherte E-Mail-Daten werden mit E-Mail-spezifischen Schlüsseln verschlüsselt
-- Profilspezifische Verschlüsselung isoliert Daten zwischen verschiedenen Thunderbird-Profilen
-- Verschlüsselungsschlüssel werden aus Profil-ID und E-Mail-ID abgeleitet
+- Nur verschlüsselte Gemini-Antworten und Zeitstempel werden zwischengespeichert; Antworten können weiterhin personenbezogene oder vertrauliche Informationen enthalten
+- Der Cache speichert den ursprünglichen Nachrichtentext oder den benutzerdefinierten Prompt nicht direkt. Beim Deaktivieren werden bestehende Einträge und Tab-Hashes gelöscht.
+- Der Cache-Schlüssel wird im Profil gespeichert und ermöglicht die Ableitung des Verschlüsselungsschlüssels; die Cache-Verschlüsselung schützt daher nicht vor Profilzugriff.
+- Der Einstellungsschlüssel wird aus der festen Add-on-ID und einem gespeicherten Salt abgeleitet; wer das Profil lesen kann, kann den API-Schlüssel wiederherstellen
+- Verwenden Sie Betriebssystem-Zugriffsschutz und Festplattenverschlüsselung, beschränken Sie den Google-API-Schlüssel und erneuern Sie ihn bei Offenlegung
 - Details finden Sie unter [SECURITY.md](doc/de/SECURITY.md)
 
 **Wichtig**: Verwenden Sie dieses Add-on nicht für hochsensible oder vertrauliche E-Mails, es sei denn, Sie sind damit einverstanden, dass sie von Google's KI-Dienst verarbeitet werden.

@@ -39,6 +39,11 @@
     "message": "隐藏",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "模型：", "description": "Label for model selection" },
+  "modelCustom": { "message": "自定义端点", "description": "Custom endpoint selection" },
+  "errorSettingsNotLoaded": { "message": "设置仍在加载或加载失败。请重新加载设置页面后重试。", "description": "Settings actions before settings load" },
+  "errorEncryptedSettings": { "message": "无法读取加密设置。原有设置未被替换。请从备份恢复 Thunderbird 配置文件后重试。", "description": "Encrypted settings could not be decrypted" },
+  "errorModelMigration": { "message": "设置迁移失败。请重新启动 Thunderbird 后再保存设置。", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API 端点：",
     "description": "Label for API endpoint input"
@@ -131,13 +136,9 @@
     "message": "分析结果：",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "仍然发送",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "编辑电子邮件",
-    "description": "Button text to edit email"
+  "closeReviewButton": {
+    "message": "关闭审阅窗口",
+    "description": "Button text to close the review window"
   },
   "configureApiKeyLink": {
     "message": "配置 API 密钥和自定义提示",
@@ -199,6 +200,18 @@
     "message": "选择自定义提示模板：",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "模板 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "模板 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "模板 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "分析电子邮件",
     "description": "Button text to start analysis"
@@ -240,7 +253,7 @@
     "description": "Label for cache management section"
   },
   "cacheManagementDescription": {
-    "message": "缓存数据包括电子邮件内容和分析结果。清除缓存以删除所有存储的电子邮件数据。",
+    "message": "缓存仅保存加密的审阅结果和时间戳；结果仍可能包含个人或机密信息。禁用缓存会删除现有缓存结果和标签页哈希。",
     "description": "Description for cache management feature"
   },
   "clearCacheButton": {
@@ -264,7 +277,7 @@
     "description": "Label for security notice"
   },
   "aboutDescription3": {
-    "message": "您的 API 密钥和电子邮件缓存本地存储在 Thunderbird 的存储中。缓存包括电子邮件主题、收件人和正文内容。对于敏感电子邮件，请考虑禁用缓存或使用上述缓存管理选项定期清除。",
+    "message": "您的 API 密钥本地存储在 Thunderbird 中。启用缓存时仅保存加密的审阅结果和时间戳，但结果仍可能包含个人或机密信息。禁用缓存会删除现有缓存结果。",
     "description": "Third paragraph of about description - security notice"
   },
   "composeActionTitle": {
@@ -287,6 +300,19 @@
     "message": "API端点URL格式无效",
     "description": "Error message when API endpoint URL format is invalid"
   },
+  "errorEndpointPort": { "message": "API端点必须使用标准HTTPS端口（443）。", "description": "API endpoint port validation error" },
+  "errorEndpointCredentials": { "message": "API端点不得包含用户名或密码。", "description": "API endpoint user information validation error" },
+  "errorEndpointQuery": { "message": "API端点不得包含查询参数或片段。", "description": "API endpoint query and fragment validation error" },
+  "errorEndpointPath": { "message": "API端点必须是 Gemini generateContent 模型端点。", "description": "API endpoint path validation error" },
+  "errorApiAuthentication": { "message": "Gemini 拒绝了 API 密钥或其权限。请检查 API 密钥和 Google AI 设置。", "description": "Gemini API authentication error" },
+  "errorApiRateLimit": { "message": "已达到 Gemini 请求或配额限制。请稍后重试。", "description": "Gemini API rate limit error" },
+  "errorApiModelUnavailable": { "message": "找不到所选 Gemini 模型或该模型不可用。", "description": "Gemini model unavailable error" },
+  "errorApiServer": { "message": "Gemini 服务暂时不可用，请稍后重试。", "description": "Gemini API server error" },
+  "errorApiRequestFailed": { "message": "无法完成 Gemini 请求。请检查设置后重试。", "description": "Generic Gemini API request error" },
+  "errorApiInvalidResponse": { "message": "Gemini 返回了无效响应。", "description": "Invalid Gemini API response error" },
+  "errorApiEmptyResponse": { "message": "Gemini 未返回任何审阅文本。", "description": "Empty Gemini response error" },
+  "errorApiTimeout": { "message": "Gemini 请求在 30 秒后超时，请重试。", "description": "Gemini API timeout error" },
+  "errorApiNetwork": { "message": "无法连接到 Gemini。请检查网络连接后重试。", "description": "Gemini API network error" },
   "errorDecryptApiKey": {
     "message": "API密钥解密失败。请重新配置您的设置。",
     "description": "Error message when API key decryption fails"
@@ -302,5 +328,19 @@
   "emailEmptyBody": {
     "message": "（空邮件正文）",
     "description": "Placeholder text used in AI prompt when email body is empty"
-  }
+  },
+  "privacySettingsLabel": { "message": "隐私保护：", "description": "Heading for privacy controls" },
+  "excludeRecipientsLabel": { "message": "从请求中排除“收件人”", "description": "Privacy setting to omit compose recipients from the request" },
+  "excludeQuotedTextLabel": { "message": "排除回复和转发中的引用内容", "description": "Privacy setting to remove recognized quoted text" },
+  "excludeSignatureLabel": { "message": "排除邮件签名", "description": "Privacy setting to remove recognized signature text" },
+  "maskEmailAddressesLabel": { "message": "隐藏电子邮件地址", "description": "Privacy setting to mask email addresses in request content" },
+  "maskPhoneNumbersLabel": { "message": "隐藏电话号码", "description": "Privacy setting to mask likely phone numbers in request content" },
+  "previewBeforeSendLabel": { "message": "发送前预览 API 请求", "description": "Privacy setting requiring approval before sending email content to Gemini" },
+  "cacheEnabledLabel": { "message": "缓存审阅结果", "description": "Privacy setting controlling local review-result caching" },
+  "privacyLimitationsDescription": { "message": "这些启发式规则可能漏掉信息或意外删除内容，无法保证移除所有个人信息或机密信息。", "description": "Limitation of automatic privacy processing" },
+  "previewHeading": { "message": "确认 API 请求", "description": "Heading for the request preview" },
+  "previewModelLabel": { "message": "模型：", "description": "Label for the model shown in the request preview" },
+  "previewPromptLabel": { "message": "Gemini 请求正文（系统指令和待审阅数据）：", "description": "Label for the exact request body" },
+  "previewApproveButton": { "message": "发送到 Gemini", "description": "Button to approve sending the previewed request" },
+  "previewCancelButton": { "message": "取消", "description": "Button to cancel the previewed request" }
 }

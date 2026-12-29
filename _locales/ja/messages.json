@@ -39,6 +39,11 @@
     "message": "非表示",
     "description": "Button text to hide password"
   },
+  "modelLabel": { "message": "モデル:", "description": "Label for model selection" },
+  "modelCustom": { "message": "カスタムエンドポイント", "description": "Custom endpoint selection" },
+  "errorSettingsNotLoaded": { "message": "設定を読み込み中か、読み込みに失敗しました。設定ページを再読み込みしてから再試行してください。", "description": "Settings actions before settings load" },
+  "errorEncryptedSettings": { "message": "暗号化された設定を読み取れませんでした。設定は上書きされていません。バックアップから Thunderbird プロファイルを復元して再試行してください。", "description": "Encrypted settings could not be decrypted" },
+  "errorModelMigration": { "message": "設定の移行に失敗しました。設定を保存する前に Thunderbird を再起動して再試行してください。", "description": "Model migration failure" },
   "apiEndpointLabel": {
     "message": "API エンドポイント:",
     "description": "Label for API endpoint input"
@@ -131,13 +136,9 @@
     "message": "分析結果:",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "このまま送信",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "メールを編集",
-    "description": "Button text to edit email"
+  "closeReviewButton": {
+    "message": "レビュー画面を閉じる",
+    "description": "Button text to close the review window"
   },
   "configureApiKeyLink": {
     "message": "APIキー、カスタムプロンプトを設定",
@@ -199,6 +200,18 @@
     "message": "カスタムプロンプトテンプレートを選択:",
     "description": "Label for template selector dropdown"
   },
+  "templateOption1": {
+    "message": "テンプレート 1",
+    "description": "First template selector option"
+  },
+  "templateOption2": {
+    "message": "テンプレート 2",
+    "description": "Second template selector option"
+  },
+  "templateOption3": {
+    "message": "テンプレート 3",
+    "description": "Third template selector option"
+  },
   "analyzeButton": {
     "message": "分析を実行",
     "description": "Button text to start analysis"
@@ -240,7 +253,7 @@
     "description": "Label for cache management section"
   },
   "cacheManagementDescription": {
-    "message": "キャッシュにはメール内容と分析結果が含まれます。すべての保存されたメールデータを削除するには、キャッシュをクリアしてください。",
+    "message": "暗号化されたレビュー結果とタイムスタンプのみをキャッシュしますが、結果に個人情報や機密情報が含まれる場合があります。キャッシュを無効にすると既存のキャッシュ結果とタブのハッシュを削除します。",
     "description": "Description for cache management feature"
   },
   "clearCacheButton": {
@@ -264,7 +277,7 @@
     "description": "Label for security notice"
   },
   "aboutDescription3": {
-    "message": "APIキーとメールキャッシュはThunderbirdのストレージにローカル保存されます。キャッシュにはメールの件名、受信者、本文が含まれます。機密性の高いメールの場合は、上記のキャッシュ管理オプションを使用してキャッシュを定期的にクリアすることを検討してください。",
+    "message": "APIキーはThunderbirdにローカル保存されます。キャッシュが有効な場合、暗号化されたレビュー結果とタイムスタンプのみを保存しますが、結果に個人情報や機密情報が含まれる場合があります。キャッシュを無効にすると既存の結果を削除します。",
     "description": "Third paragraph of about description - security notice"
   },
   "composeActionTitle": {
@@ -287,6 +300,19 @@
     "message": "APIエンドポイントのURL形式が無効です",
     "description": "Error message when API endpoint URL format is invalid"
   },
+  "errorEndpointPort": { "message": "APIエンドポイントには標準HTTPSポート（443）を使用してください。", "description": "API endpoint port validation error" },
+  "errorEndpointCredentials": { "message": "APIエンドポイントにユーザー名やパスワードを含めることはできません。", "description": "API endpoint user information validation error" },
+  "errorEndpointQuery": { "message": "APIエンドポイントにクエリパラメーターやフラグメントを含めることはできません。", "description": "API endpoint query and fragment validation error" },
+  "errorEndpointPath": { "message": "APIエンドポイントには Gemini の generateContent モデル用URLを指定してください。", "description": "API endpoint path validation error" },
+  "errorApiAuthentication": { "message": "Gemini が API キーまたはその権限を拒否しました。API キーと Google AI の設定を確認してください。", "description": "Gemini API authentication error" },
+  "errorApiRateLimit": { "message": "Gemini のリクエスト上限または利用量上限に達しました。時間をおいて再試行してください。", "description": "Gemini API rate limit error" },
+  "errorApiModelUnavailable": { "message": "選択した Gemini モデルが見つからないか、利用できません。", "description": "Gemini model unavailable error" },
+  "errorApiServer": { "message": "Gemini サービスは一時的に利用できません。後でもう一度お試しください。", "description": "Gemini API server error" },
+  "errorApiRequestFailed": { "message": "Gemini リクエストを完了できませんでした。設定を確認して再試行してください。", "description": "Generic Gemini API request error" },
+  "errorApiInvalidResponse": { "message": "Gemini から無効な応答が返されました。", "description": "Invalid Gemini API response error" },
+  "errorApiEmptyResponse": { "message": "Gemini からレビュー結果が返されませんでした。", "description": "Empty Gemini response error" },
+  "errorApiTimeout": { "message": "Gemini へのリクエストが30秒でタイムアウトしました。再試行してください。", "description": "Gemini API timeout error" },
+  "errorApiNetwork": { "message": "Gemini に接続できません。ネットワーク接続を確認して再試行してください。", "description": "Gemini API network error" },
   "errorDecryptApiKey": {
     "message": "APIキーの復号化に失敗しました。設定を再構成してください。",
     "description": "Error message when API key decryption fails"
@@ -302,5 +328,19 @@
   "emailEmptyBody": {
     "message": "（本文なし）",
     "description": "Placeholder text used in AI prompt when email body is empty"
-  }
+  },
+  "privacySettingsLabel": { "message": "プライバシー保護:", "description": "Heading for privacy controls" },
+  "excludeRecipientsLabel": { "message": "宛先（To）を送信内容から除外", "description": "Privacy setting to omit compose recipients from the request" },
+  "excludeQuotedTextLabel": { "message": "返信・転送の引用部分を除外", "description": "Privacy setting to remove recognized quoted text" },
+  "excludeSignatureLabel": { "message": "メール署名を除外", "description": "Privacy setting to remove recognized signature text" },
+  "maskEmailAddressesLabel": { "message": "メールアドレスをマスキング", "description": "Privacy setting to mask email addresses in request content" },
+  "maskPhoneNumbersLabel": { "message": "電話番号をマスキング", "description": "Privacy setting to mask likely phone numbers in request content" },
+  "previewBeforeSendLabel": { "message": "API送信前にリクエストをプレビュー", "description": "Privacy setting requiring approval before sending email content to Gemini" },
+  "cacheEnabledLabel": { "message": "レビュー結果をキャッシュに保存", "description": "Privacy setting controlling local review-result caching" },
+  "privacyLimitationsDescription": { "message": "自動処理は情報を見落としたり、意図せず文章を除外したりする場合があります。すべての個人情報・機密情報を除去できる保証はありません。", "description": "Limitation of automatic privacy processing" },
+  "previewHeading": { "message": "APIリクエストの確認", "description": "Heading for the request preview" },
+  "previewModelLabel": { "message": "モデル:", "description": "Label for the model shown in the request preview" },
+  "previewPromptLabel": { "message": "Geminiに送信するリクエスト本文（システム指示とレビュー対象データ）:", "description": "Label for the exact request body" },
+  "previewApproveButton": { "message": "Geminiに送信", "description": "Button to approve sending the previewed request" },
+  "previewCancelButton": { "message": "キャンセル", "description": "Button to cancel the previewed request" }
 }

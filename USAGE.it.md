@@ -2,6 +2,8 @@
 
 [English](USAGE.md) | [日本語](USAGE.ja.md) | [Deutsch](USAGE.de.md) | [Français](USAGE.fr.md) | [简体中文](USAGE.zh_CN.md) | Italiano
 
+Le richieste API consentono solo `https://generativelanguage.googleapis.com/v1/models/{model}:generateContent` sulla porta 443, senza informazioni utente, query, frammenti o reindirizzamenti. Il test di connessione invia un prompt generico, non l'e-mail. Le richieste scadono dopo 30 secondi; gli errori sono mostrati senza dettagli del server e la revisione può essere ripetuta. Gli endpoint salvati non consentiti vengono rifiutati senza modificarli. Le chiavi API sono mascherate e salvate localmente; chi può leggere il profilo può recuperarle. Limita le chiavi e ruotale se esposte. Consulta la [sicurezza](doc/it/SECURITY.md).
+
 ## Avvio rapido
 
 1. **Installa l'estensione**
@@ -11,9 +13,10 @@
    - Vai su **Strumenti** → **Componenti aggiuntivi e temi**
    - Trova **Gemini Mail Review** e clicca su **Preferenze**
    - Inserisci la tua chiave API Gemini
-   - (Facoltativo) Personalizza l'URL dell'endpoint API per utilizzare un modello Gemini diverso
+   - Seleziona un modello o inserisci un endpoint API personalizzato, quindi salva le impostazioni
      - Predefinito: `https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent`
      - Per usare un altro modello, scegli un ID disponibile nel [catalogo dei modelli dell'API Gemini](https://ai.google.dev/gemini-api/docs/models) di Google.
+     - Modelli disponibili: `gemini-3.5-flash-lite` e `gemini-3.8-flash`. Il vecchio modello predefinito `gemini-2.5-flash` viene migrato una sola volta durante l'aggiornamento; endpoint personalizzati e altre impostazioni vengono conservati.
    - (Facoltativo) Aggiungi modelli di prompt personalizzato per personalizzare come Gemini analizza le tue email
      - Puoi salvare fino a 3 modelli di prompt personalizzato con nomi
      - Ogni modello può avere un nome descrittivo e istruzioni personalizzate
@@ -26,6 +29,9 @@
      - Esempio per la verifica di email aziendali (inglese): "Review this email for business communication. Check if the language is polite, appropriate for clients, and sufficiently formal. Flag any inappropriate, unnatural, or misleading expressions."
    - Clicca su **Verifica connessione** per verificare la configurazione
    - Clicca su **Salva impostazioni**
+   - La conservazione della cache è di 7 giorni per impostazione predefinita e può essere impostata da 1 a 365 giorni.
+   - In **Protezione della privacy**, per impostazione predefinita vengono esclusi il campo A, il testo citato riconosciuto e le sezioni di firma riconosciute. La mascheratura di indirizzi email e numeri di telefono è disattivata; anteprima e cache sono attive. Le opzioni non definite nelle installazioni esistenti usano questi valori predefiniti; le scelte salvate vengono mantenute dopo gli aggiornamenti.
+   - Disattivando **Salva i risultati della revisione nella cache** vengono eliminate le voci esistenti e gli hash delle schede.
 
    ![Settings Page](doc/images/settings-page.png)
    *Pagina delle impostazioni che mostra la configurazione della chiave API, i prompt personalizzati e altre opzioni*
@@ -48,6 +54,7 @@
    ![Template Selection](doc/images/popup-template-selection.png)
    *Popup che mostra la selezione del modello e l'editor del prompt personalizzato*
    
+   - Con l'anteprima attiva per impostazione predefinita, controlla il prompt elaborato esatto e il modello. **Invia a Gemini** approva la richiesta; **Annulla** non invia alcuna richiesta API. La chiave API non viene mostrata e il prompt approvato viene inviato senza modifiche.
    - Attendi l'analisi dell'IA (di solito 2-5 secondi)
    
    ![Analyzing](doc/images/popup-analyzing.png)
@@ -59,8 +66,9 @@
    *Feedback e suggerimenti dell'IA visualizzati*
 
 5. **Agisci sul feedback**
-   - **Modifica email**: Chiudi il popup e apporta modifiche in base ai suggerimenti
-   - **Invia comunque**: Chiudi il popup e procedi con l'invio (devi ancora cliccare sul pulsante Invia)
+   - **Chiudi revisione**: Chiudi solo la finestra di revisione senza modificare o inviare l'email né forzare il focus sulla finestra di composizione. Modificala e inviala in Thunderbird.
+
+   Le immagini dei risultati, della cache e del contenuto modificato mostrano i vecchi pulsanti e devono essere riprese in Thunderbird.
 
 ## Capire i risultati dalla cache
 
@@ -73,7 +81,7 @@ Quando rivedi un'email che hai già analizzato, vedrai un indicatore di risposta
 *Risultato dell'analisi dalla cache mostrato istantaneamente con l'indicatore "📦 Showing cached response"*
 
 ### Avviso di contenuto modificato
-Se modifichi la tua email dopo averla analizzata, la prossima verifica mostrerà l'analisi precedente con un avviso:
+Se modifichi la tua email dopo averla analizzata, la verifica successiva mostra un'analisi precedente con un avviso solo se modello/endpoint, prompt personalizzato e impostazioni di privacy sono invariati:
 
 ![Content Changed](doc/images/popup-content-changed.png)
 *Analisi precedente mostrata con l'avviso "⚠️ Email content has changed" e opzione per richiedere una nuova analisi*
@@ -82,6 +90,18 @@ Questo ti consente di:
 - Vedere rapidamente il tuo feedback precedente
 - Decidere se hai bisogno di una nuova analisi per le tue modifiche
 - Cliccare su "Request Again from Gemini" se desideri una nuova analisi del contenuto aggiornato
+
+## Privacy, anteprima e cache
+
+La richiesta Gemini contiene le istruzioni di revisione dell'estensione, il prompt personalizzato selezionato, l'oggetto e il corpo elaborato del messaggio. Il campo A è omesso per impostazione predefinita; gli indirizzi riconosciuti dei destinatari vengono inoltre rimossi da oggetto, corpo e prompt personalizzato. Anche le citazioni riconosciute nelle risposte/inoltri e le sezioni di firma riconosciute vengono rimosse per impostazione predefinita. I corpi in testo semplice e HTML vengono convertiti in testo. La mascheratura di indirizzi email e probabili numeri di telefono è disattivata per impostazione predefinita.
+
+Il filtraggio è euristico: può non rilevare informazioni personali o riservate e può rimuovere testo involontariamente. Non garantisce l'anonimizzazione. Esamina l'anteprima prima di approvare e non fare affidamento su questi filtri per contenuti altamente sensibili.
+
+La cache è attiva per impostazione predefinita e memorizza solo la risposta Gemini crittografata e il timestamp, non direttamente il corpo del messaggio originale né il prompt personalizzato. La risposta può comunque contenere informazioni personali o riservate. L'ID della cache include hash del prompt elaborato esatto, dell'endpoint del modello e un'impronta della configurazione privacy/prompt personalizzato; viene memorizzato e usato per derivare la chiave di crittografia. La crittografia quindi non protegge da chi può accedere al profilo Thunderbird.
+
+La cache contiene al massimo 50 risultati recenti ed elimina le voci scadute secondo il periodo configurato (7 giorni per impostazione predefinita, da 1 a 365 giorni). **Cancella tutti i dati dalla cache** nelle impostazioni rimuove le voci della cache e gli hash delle schede. Anche la disattivazione della cache elimina questi dati; le richieste in corso non possono salvarli di nuovo. Riattivandola, la cache è vuota. Al primo utilizzo della cache dopo questo aggiornamento, le vecchie voci e gli hash delle schede vengono eliminati una sola volta perché le chiavi precedenti usavano un formato di richiesta diverso. La revisione che avvia questa migrazione non viene memorizzata intenzionalmente nella cache; ripetila per salvare il risultato.
+
+Gemini elabora i contenuti approvati secondo l'[Informativa sulla privacy di Google](https://policies.google.com/privacy). Non utilizzare l'estensione per contenuti altamente riservati se questa elaborazione non è accettabile.
 
 ## Esempi di casi d'uso
 
@@ -186,22 +206,16 @@ L'analisi dell'IA include tipicamente:
 
 ## Privacy e sicurezza
 
-- **Cosa viene inviato**: Oggetto, destinatari e corpo dell'email
-- **Cosa non viene inviato**: Allegati, la tua chiave API (tranne a Google)
-- **Archiviazione dei dati**: La tua chiave API è memorizzata localmente in Thunderbird
-- **Trasmissione dei dati**: Inviata in modo sicuro tramite HTTPS all'API Gemini di Google
-- **Conservazione**: Consulta l'informativa sulla privacy di Google per sapere come gestiscono i dati dell'API
+- **Cosa viene inviato**: Il prompt approvato con istruzioni di revisione, eventuale prompt personalizzato, oggetto e corpo elaborato; il campo A è escluso per impostazione predefinita.
+- **Cosa non viene inviato**: Allegati e chiave API nell'anteprima o nel prompt (la chiave viene inviata separatamente nell'intestazione della richiesta).
+- **Archiviazione locale**: La chiave API e la cache sono nel profilo Thunderbird. La cache conserva risposte crittografate e timestamp; l'accesso al profilo resta un rischio.
+- **Filtri privacy**: Il rilevamento di citazioni/firme e la mascheratura facoltativa sono euristici e possono non rilevare informazioni o rimuovere testo.
+- **Trasmissione**: Tramite HTTPS all'API Gemini di Google; consulta l'[Informativa sulla privacy di Google](https://policies.google.com/privacy).
+- **Trattamento dei dati**: Secondo i [termini dell'API Gemini](https://ai.google.dev/gemini-api/terms), Google può usare contenuti e risposte dei servizi gratuiti per migliorare i prodotti e revisori umani possono esaminarli. Non inviare informazioni personali, riservate o sensibili ai servizi gratuiti. Secondo i termini dei servizi a pagamento Google non usa prompt e risposte per migliorare i prodotti, ma può registrarli per un periodo limitato per prevenire abusi, garantire la sicurezza e soddisfare obblighi legali di divulgazione. L'adesione separata alla [condivisione dei dati o al Contributor Tier](https://aistudio.google.com/docs/logs-policy) può consentire il miglioramento dei prodotti secondo i termini dei servizi gratuiti. Il pagamento non significa assenza di conservazione né autorizzazione incondizionata a inviare informazioni riservate. Termini e trattamento possono variare per regione, contratto e fatturazione; verifica i termini aggiornati e le impostazioni del tuo account. La mascheratura e l'esclusione delle citazioni non garantiscono la rimozione completa delle informazioni personali o riservate.
 
 ## Utilizzo e limiti dell'API
 
-Il piano gratuito dell'API Gemini di Google include:
-- 60 richieste al minuto
-- Sufficiente per un utilizzo tipico delle email
-
-Se superi i limiti:
-- Vedrai un messaggio di errore
-- Attendi un minuto prima di riprovare
-- Considera di aggiornare il tuo piano API se necessario
+I limiti di frequenza variano in base al modello e al livello dell'account e possono cambiare. Se una richiesta viene limitata, consulta i [limiti di frequenza attuali dell'API Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) e la quota del tuo account.
 
 ## Best practice
 
