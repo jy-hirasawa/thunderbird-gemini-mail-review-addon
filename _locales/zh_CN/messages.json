@@ -136,13 +136,9 @@
     "message": "分析结果：",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "仍然发送",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "编辑电子邮件",
-    "description": "Button text to edit email"
+  "returnToComposeButton": {
+    "message": "返回邮件撰写窗口",
+    "description": "Button text to close the review and return to the compose window"
   },
   "configureApiKeyLink": {
     "message": "配置 API 密钥和自定义提示",

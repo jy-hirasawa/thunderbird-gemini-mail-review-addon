@@ -136,13 +136,9 @@
     "message": "Risultati dell'analisi:",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "Invia comunque",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "Modifica email",
-    "description": "Button text to edit email"
+  "returnToComposeButton": {
+    "message": "Torna alla composizione",
+    "description": "Button text to close the review and return to the compose window"
   },
   "configureApiKeyLink": {
     "message": "Configura chiave API e prompt personalizzato",

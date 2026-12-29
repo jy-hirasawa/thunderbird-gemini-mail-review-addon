@@ -342,6 +342,15 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   context.checkForCachedResults = async () => false;
   context.displayResults = displayResults;
   await documentListeners.DOMContentLoaded();
+  let closed = 0;
+  context.window.close = () => { closed++; };
+  const originalBrowser = context.browser;
+  context.browser = new Proxy({}, {
+    get() { throw new Error('Returning to compose must not call browser APIs'); }
+  });
+  element('return-to-compose').listeners.click();
+  assert.equal(closed, 1);
+  context.browser = originalBrowser;
   element('custom-prompt-edit-initial').value = 'saved prompt';
   delete data.geminiCache[newCacheId];
   failRequest = true;

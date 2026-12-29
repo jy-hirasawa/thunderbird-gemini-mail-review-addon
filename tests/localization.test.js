@@ -36,3 +36,15 @@ test('initial prompt template options use localized messages', () => {
     assert.match(popup, new RegExp(`<option[^>]*data-i18n="${key}"`));
   }
 });
+
+test('results provide one localized return-to-compose action', () => {
+  const popup = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
+  assert.match(popup, /<button id="return-to-compose"[^>]*data-i18n="returnToComposeButton"/);
+  assert.doesNotMatch(popup, /id="(?:send-anyway|edit-email)"/);
+  for (const locale of locales) {
+    const messages = JSON.parse(fs.readFileSync(path.join(localeDirectory, locale, 'messages.json'), 'utf8'));
+    assert.ok(messages.returnToComposeButton.message.trim(), locale);
+    assert.equal(messages.sendAnywayButton, undefined, locale);
+    assert.equal(messages.editEmailButton, undefined, locale);
+  }
+});

@@ -136,13 +136,9 @@
     "message": "分析結果:",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "このまま送信",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "メールを編集",
-    "description": "Button text to edit email"
+  "returnToComposeButton": {
+    "message": "メール作成画面に戻る",
+    "description": "Button text to close the review and return to the compose window"
   },
   "configureApiKeyLink": {
     "message": "APIキー、カスタムプロンプトを設定",
