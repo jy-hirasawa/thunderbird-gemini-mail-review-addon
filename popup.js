@@ -1296,13 +1296,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
   
-  // Send anyway button
-  document.getElementById('send-anyway').addEventListener('click', () => {
-    window.close();
-  });
-  
-  // Edit email button
-  document.getElementById('edit-email').addEventListener('click', () => {
+  // Close review button
+  document.getElementById('close-review').addEventListener('click', () => {
     window.close();
   });
   

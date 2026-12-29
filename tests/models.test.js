@@ -342,6 +342,16 @@ test('popup scopes cache by endpoint and sends selected endpoint for email revie
   context.checkForCachedResults = async () => false;
   context.displayResults = displayResults;
   await documentListeners.DOMContentLoaded();
+  let closed = 0;
+  context.window.close = () => { closed++; };
+  context.window.focus = () => { throw new Error('Closing review must not force focus'); };
+  const originalBrowser = context.browser;
+  context.browser = new Proxy({}, {
+    get() { throw new Error('Closing review must not call browser APIs'); }
+  });
+  element('close-review').listeners.click();
+  assert.equal(closed, 1);
+  context.browser = originalBrowser;
   element('custom-prompt-edit-initial').value = 'saved prompt';
   delete data.geminiCache[newCacheId];
   failRequest = true;

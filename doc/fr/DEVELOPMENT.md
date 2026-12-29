@@ -145,7 +145,7 @@ Le module complémentaire prend en charge jusqu'à 3 modèles de prompt personna
 - [ ] Tester la gestion des erreurs (clé API non valide)
 - [ ] Tester avec divers formats d'e-mail
 - [ ] Tester avec de longs e-mails (>10k caractères)
-- [ ] Vérifier que les boutons fonctionnent (Modifier l'e-mail, Envoyer quand même)
+- [ ] Vérifier que « Fermer la révision » ferme uniquement la révision sans modifier ni envoyer l'e-mail ni forcer le focus sur la fenêtre de rédaction
 
 ### Cas limites gérés
 - Sujet/corps/destinataires vides

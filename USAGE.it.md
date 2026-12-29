@@ -66,8 +66,9 @@ Le richieste API consentono solo `https://generativelanguage.googleapis.com/v1/m
    *Feedback e suggerimenti dell'IA visualizzati*
 
 5. **Agisci sul feedback**
-   - **Modifica email**: Chiudi il popup e apporta modifiche in base ai suggerimenti
-   - **Invia comunque**: Chiudi il popup e procedi con l'invio (devi ancora cliccare sul pulsante Invia)
+   - **Chiudi revisione**: Chiudi solo la finestra di revisione senza modificare o inviare l'email né forzare il focus sulla finestra di composizione. Modificala e inviala in Thunderbird.
+
+   Le immagini dei risultati, della cache e del contenuto modificato mostrano i vecchi pulsanti e devono essere riprese in Thunderbird.
 
 ## Capire i risultati dalla cache
 

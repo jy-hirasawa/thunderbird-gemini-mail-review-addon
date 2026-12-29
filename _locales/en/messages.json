@@ -136,13 +136,9 @@
     "message": "Analysis Results:",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "Send Anyway",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "Edit Email",
-    "description": "Button text to edit email"
+  "closeReviewButton": {
+    "message": "Close Review",
+    "description": "Button text to close the review window"
   },
   "configureApiKeyLink": {
     "message": "Configure API Key and Custom Prompt",

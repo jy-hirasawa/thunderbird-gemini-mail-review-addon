@@ -136,13 +136,9 @@
     "message": "分析結果:",
     "description": "Heading for analysis results"
   },
-  "sendAnywayButton": {
-    "message": "このまま送信",
-    "description": "Button text to send email anyway"
-  },
-  "editEmailButton": {
-    "message": "メールを編集",
-    "description": "Button text to edit email"
+  "closeReviewButton": {
+    "message": "レビュー画面を閉じる",
+    "description": "Button text to close the review window"
   },
   "configureApiKeyLink": {
     "message": "APIキー、カスタムプロンプトを設定",

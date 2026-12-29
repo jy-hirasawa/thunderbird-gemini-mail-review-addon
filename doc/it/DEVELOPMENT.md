@@ -139,7 +139,7 @@ Il componente aggiuntivo supporta fino a 3 modelli di prompt personalizzato che 
 - [ ] Testare la gestione degli errori (chiave API non valida)
 - [ ] Testare con vari formati di email
 - [ ] Testare con email lunghe (>10k caratteri)
-- [ ] Verificare che i pulsanti funzionino (Modifica email, Invia comunque)
+- [ ] Verificare che «Chiudi revisione» chiuda solo la revisione senza modificare o inviare l'email né forzare il focus sulla finestra di composizione
 
 ### Casi limite gestiti
 - Oggetto/corpo/destinatari vuoti

@@ -90,8 +90,7 @@ The temporary add-on is removed when Thunderbird restarts.
 5. Review the AI feedback and suggestions
 6. Choose to either:
    - **Request Again from Gemini**: Get a fresh analysis from the API (only shown for cached results or when content changed)
-   - **Edit Email**: Close the popup and make changes
-   - **Send Anyway**: Proceed with sending (the email is not sent automatically - you still need to click Send)
+   - **Close Review**: Close only the review window without changing or sending the email or forcing focus to the compose window
 
 ### Caching Behavior
 
