@@ -28,7 +28,7 @@ The following screenshots should be captured from Thunderbird and added to this 
 
 5. **popup-results.png** - Screenshot of analysis results:
    - AI feedback and suggestions
-   - Action buttons (Edit Email, Send Anyway, etc.)
+   - "Return to Compose" button
 
 6. **popup-cached-result.png** - Screenshot showing a cached result:
    - "📦 Showing cached response" indicator
@@ -48,6 +48,13 @@ The following screenshots should be captured from Thunderbird and added to this 
 5. Save the screenshots in this directory with the exact filenames listed above
 6. Ensure screenshots are clear and legible (recommend PNG format, reasonable resolution)
 
+The existing `popup-results.png`, `popup-cached-result.png`, and
+`popup-content-changed.png` and their `-ja.png` counterparts show the old
+buttons and need replacement with real Thunderbird captures. For each locale,
+analyze a test email for the results image, reopen the review for the cached
+image, then edit the email and reopen the review for the content-changed image.
+Replace the files in place so the existing documentation links remain valid.
+
 ## Image Guidelines
 
 - Format: PNG (preferred) or JPEG
@@ -64,12 +71,14 @@ The following screenshots should be captured from Thunderbird and added to this 
 
 The following Japanese screenshot files exist:
 
-✅ **Completed (with Japanese UI text):**
+Japanese UI captures:
 - `popup-template-selection-ja.png`
 - `popup-analyzing-ja.png`
 - `popup-results-ja.png`
 - `popup-cached-result-ja.png`
 - `popup-content-changed-ja.png`
+
+The three result screenshots above need recapturing as described above.
 
 ⚠️ **Placeholders (need proper Japanese UI capture):**
 - `settings-page-ja.png` - Currently uses English UI, needs Japanese locale capture

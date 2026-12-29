@@ -66,8 +66,9 @@ API-Anfragen erlauben nur `https://generativelanguage.googleapis.com/v1/models/{
    *KI-Feedback und Vorschläge werden angezeigt*
 
 5. **Reagieren Sie auf das Feedback**
-   - **E-Mail bearbeiten**: Schließen Sie das Popup und nehmen Sie Änderungen basierend auf den Vorschlägen vor
-   - **Trotzdem senden**: Schließen Sie das Popup und fahren Sie mit dem Senden fort (Sie müssen noch auf die Senden-Schaltfläche klicken)
+   - **Zurück zum Verfassen**: Schließen Sie die Überprüfung, ohne die E-Mail zu ändern oder zu senden. Bearbeiten und senden Sie sie in Thunderbird.
+
+   Die folgenden Bilder der Ergebnisse, Cache-Ergebnisse und Inhaltsänderungen zeigen alte Schaltflächen und müssen in Thunderbird neu aufgenommen werden.
 
 ## Zwischengespeicherte Ergebnisse verstehen
 

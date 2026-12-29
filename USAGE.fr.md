@@ -66,8 +66,9 @@ Les requêtes API autorisent uniquement `https://generativelanguage.googleapis.c
    *Retours et suggestions de l'IA affichés*
 
 5. **Agir sur les retours**
-   - **Modifier l'e-mail** : Fermez la fenêtre contextuelle et apportez des modifications en fonction des suggestions
-   - **Envoyer quand même** : Fermez la fenêtre contextuelle et procédez à l'envoi (vous devez toujours cliquer sur le bouton Envoyer)
+   - **Retour à la rédaction** : Fermez la révision sans modifier ni envoyer l'e-mail. Modifiez-le et envoyez-le dans Thunderbird.
+
+   Les captures des résultats, du cache et du contenu modifié montrent les anciens boutons et doivent être reprises dans Thunderbird.
 
 ## Comprendre les résultats en cache
 

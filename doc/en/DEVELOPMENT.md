@@ -143,7 +143,7 @@ The add-on supports up to 3 custom prompt templates that users can configure:
 - [ ] Test error handling (invalid API key)
 - [ ] Test with various email formats
 - [ ] Test with long emails (>10k chars)
-- [ ] Verify buttons work (Edit Email, Send Anyway)
+- [ ] Verify Return to Compose closes the review without changing or sending the email
 
 ### Edge Cases Handled
 - Empty subject/body/recipients
