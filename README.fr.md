@@ -80,7 +80,7 @@ Une extension Thunderbird qui utilise l'IA Gemini de Google pour vérifier vos e
 5. Examinez les commentaires et suggestions de l'IA
 6. Choisissez soit:
    - **Demander à nouveau à Gemini**: Obtenez une nouvelle analyse de l'API (affiché uniquement pour les résultats mis en cache ou lorsque le contenu a changé)
-   - **Retour à la rédaction** : Fermez la révision sans modifier ni envoyer l'e-mail ; modifiez-le et envoyez-le dans Thunderbird
+   - **Fermer la révision** : Fermez uniquement la fenêtre de révision, sans modifier ni envoyer l'e-mail ni forcer le focus sur la fenêtre de rédaction
 
 ### Comportement de la mise en cache
 

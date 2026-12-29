@@ -139,7 +139,7 @@ Das Add-on unterstützt bis zu 3 benutzerdefinierte Prompt-Vorlagen, die Benutze
 - [ ] Fehlerbehandlung testen (ungültiger API-Schlüssel)
 - [ ] Mit verschiedenen E-Mail-Formaten testen
 - [ ] Mit langen E-Mails testen (>10k Zeichen)
-- [ ] Prüfen, dass „Zurück zum Verfassen“ die Überprüfung schließt, ohne die E-Mail zu ändern oder zu senden
+- [ ] Prüfen, dass „Überprüfung schließen“ nur die Überprüfung schließt, ohne die E-Mail zu ändern oder zu senden oder den Fokus auf das Verfassen-Fenster zu erzwingen
 
 ### Behandelte Sonderfälle
 - Leerer Betreff/Text/Empfänger

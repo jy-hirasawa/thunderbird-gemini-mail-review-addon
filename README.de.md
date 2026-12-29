@@ -80,7 +80,7 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 5. Überprüfen Sie das KI-Feedback und die Vorschläge
 6. Wählen Sie entweder:
    - **Erneut von Gemini anfordern**: Holen Sie eine neue Analyse von der API (wird nur für zwischengespeicherte Ergebnisse oder bei geändertem Inhalt angezeigt)
-   - **Zurück zum Verfassen**: Schließen Sie die Überprüfung, ohne die E-Mail zu ändern oder zu senden; bearbeiten und senden Sie sie in Thunderbird
+   - **Überprüfung schließen**: Schließen Sie nur das Überprüfungsfenster, ohne die E-Mail zu ändern oder zu senden oder den Fokus auf das Verfassen-Fenster zu erzwingen
 
 ### Caching-Verhalten
 

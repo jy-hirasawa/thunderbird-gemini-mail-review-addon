@@ -80,7 +80,7 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 5. Rivedi i feedback e i suggerimenti dell'IA
 6. Scegli tra:
    - **Richiedi di nuovo a Gemini**: Ottieni una nuova analisi dall'API (mostrato solo per i risultati dalla cache o quando il contenuto è cambiato)
-   - **Torna alla composizione**: Chiudi la revisione senza modificare o inviare l'email; modificala e inviala in Thunderbird
+   - **Chiudi revisione**: Chiudi solo la finestra di revisione senza modificare o inviare l'email né forzare il focus sulla finestra di composizione
 
 ### Comportamento della cache
 

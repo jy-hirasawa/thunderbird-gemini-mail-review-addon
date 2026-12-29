@@ -66,7 +66,7 @@ Les requêtes API autorisent uniquement `https://generativelanguage.googleapis.c
    *Retours et suggestions de l'IA affichés*
 
 5. **Agir sur les retours**
-   - **Retour à la rédaction** : Fermez la révision sans modifier ni envoyer l'e-mail. Modifiez-le et envoyez-le dans Thunderbird.
+   - **Fermer la révision** : Fermez uniquement la fenêtre de révision, sans modifier ni envoyer l'e-mail ni forcer le focus sur la fenêtre de rédaction. Modifiez-le et envoyez-le dans Thunderbird.
 
    Les captures des résultats, du cache et du contenu modifié montrent les anciens boutons et doivent être reprises dans Thunderbird.
 

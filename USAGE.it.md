@@ -66,7 +66,7 @@ Le richieste API consentono solo `https://generativelanguage.googleapis.com/v1/m
    *Feedback e suggerimenti dell'IA visualizzati*
 
 5. **Agisci sul feedback**
-   - **Torna alla composizione**: Chiudi la revisione senza modificare o inviare l'email. Modificala e inviala in Thunderbird.
+   - **Chiudi revisione**: Chiudi solo la finestra di revisione senza modificare o inviare l'email né forzare il focus sulla finestra di composizione. Modificala e inviala in Thunderbird.
 
    Le immagini dei risultati, della cache e del contenuto modificato mostrano i vecchi pulsanti e devono essere riprese in Thunderbird.
 

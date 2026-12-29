@@ -68,7 +68,7 @@ API requests accept only `https://generativelanguage.googleapis.com/v1/models/{m
    *AI feedback and suggestions displayed*
 
 5. **Act on Feedback**
-   - **Return to Compose**: Close the review without changing or sending the email. Edit and send it in Thunderbird.
+   - **Close Review**: Close only the review window without changing or sending the email or forcing focus to the compose window. Edit and send in Thunderbird.
 
    The results, cached-result, and content-changed screenshots below show the old buttons and await replacement with Thunderbird captures.
 

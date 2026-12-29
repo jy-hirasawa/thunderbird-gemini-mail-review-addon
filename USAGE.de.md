@@ -66,7 +66,7 @@ API-Anfragen erlauben nur `https://generativelanguage.googleapis.com/v1/models/{
    *KI-Feedback und Vorschläge werden angezeigt*
 
 5. **Reagieren Sie auf das Feedback**
-   - **Zurück zum Verfassen**: Schließen Sie die Überprüfung, ohne die E-Mail zu ändern oder zu senden. Bearbeiten und senden Sie sie in Thunderbird.
+   - **Überprüfung schließen**: Schließen Sie nur das Überprüfungsfenster, ohne die E-Mail zu ändern oder zu senden oder den Fokus auf das Verfassen-Fenster zu erzwingen. Bearbeiten und senden Sie sie in Thunderbird.
 
    Die folgenden Bilder der Ergebnisse, Cache-Ergebnisse und Inhaltsänderungen zeigen alte Schaltflächen und müssen in Thunderbird neu aufgenommen werden.
 

@@ -28,7 +28,7 @@ The following screenshots should be captured from Thunderbird and added to this 
 
 5. **popup-results.png** - Screenshot of analysis results:
    - AI feedback and suggestions
-   - "Return to Compose" button
+   - "Close Review" button
 
 6. **popup-cached-result.png** - Screenshot showing a cached result:
    - "📦 Showing cached response" indicator
@@ -53,6 +53,9 @@ The existing `popup-results.png`, `popup-cached-result.png`, and
 buttons and need replacement with real Thunderbird captures. For each locale,
 analyze a test email for the results image, reopen the review for the cached
 image, then edit the email and reopen the review for the content-changed image.
+Ensure each image shows the localized "Close Review" button (「レビュー画面を閉じる」
+in Japanese). Closing the review must leave the compose window unchanged without
+forcing focus to it.
 Replace the files in place so the existing documentation links remain valid.
 
 ## Image Guidelines
