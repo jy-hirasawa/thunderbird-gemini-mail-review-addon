@@ -12,7 +12,9 @@ Dies ist ein Thunderbird Add-on, das Google's Gemini AI integriert, um E-Mails v
 2. Benutzer klickt auf den "Gemini Mail Review"-Button in der Verfassen-Symbolleiste
 3. `popup.js` öffnet die Vorlagen- und Promptbearbeitung; der Benutzer startet die Analyse ausdrücklich
 4. Das Add-on bereitet die Anfrage mit den eingestellten Datenschutzfiltern vor und zeigt bei aktivierter Vorschau (Standard) vor dem Senden eine Vorschau
-5. Nach der Zustimmung wird die Anfrage an den konfigurierten Gemini-Endpunkt gesendet und das Ergebnis als Klartext angezeigt. Diese Maßnahmen mindern Risiken, verhindern aber keine Prompt-Injection und garantieren keine korrekten KI-Ergebnisse.
+5. Nach der Zustimmung wird die Anfrage an den konfigurierten Gemini-Endpunkt gesendet und die strukturierte Prüfung als Klartext angezeigt. Diese Maßnahmen mindern Risiken, verhindern aber keine Prompt-Injection und garantieren keine korrekten KI-Ergebnisse.
+
+Gemini wird mit `generationConfig.responseSchema` zu JSON-Feldern `review`, `revisedBody` und `revisionNeeded` aufgefordert; die Antwort wird vor Anzeige und Speicherung validiert. Die Ergebnisaktionen verwenden Thunderbirds APIs `compose.sendMessage` und `compose.setComposeDetails` (Mindestversionen TB 90 bzw. TB 74). An `setComposeDetails` wird nur der Nachrichtentext übergeben; zum Senden ist die Berechtigung `compose.send` erforderlich. Vor jeder Aktion wird ein Snapshot des Verfassen-Fensters verglichen. Wenn Datenschutzfilter den Text geändert haben oder der HTML-Text Bilder oder Links enthält, ist das Übernehmen gesperrt. HTML-Vorschläge werden als Text maskiert. Schema-Version 4 löscht alte Cache-Einträge und Tab-Hashes.
 
 ### Dateistruktur
 ```
@@ -139,7 +141,7 @@ Das Add-on unterstützt bis zu 3 benutzerdefinierte Prompt-Vorlagen, die Benutze
 - [ ] Fehlerbehandlung testen (ungültiger API-Schlüssel)
 - [ ] Mit verschiedenen E-Mail-Formaten testen
 - [ ] Mit langen E-Mails testen (>10k Zeichen)
-- [ ] Überprüfen, ob Schaltflächen funktionieren (E-Mail bearbeiten, Trotzdem senden)
+- [ ] Schaltflächen prüfen (Original unverändert senden, E-Mail bearbeiten, Änderungsvorschlag übernehmen)
 
 ### Behandelte Sonderfälle
 - Leerer Betreff/Text/Empfänger

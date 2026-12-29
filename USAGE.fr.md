@@ -66,8 +66,11 @@ Les requêtes API autorisent uniquement `https://generativelanguage.googleapis.c
    *Retours et suggestions de l'IA affichés*
 
 5. **Agir sur les retours**
-   - **Modifier l'e-mail** : Fermez la fenêtre contextuelle et apportez des modifications en fonction des suggestions
-   - **Envoyer quand même** : Fermez la fenêtre contextuelle et procédez à l'envoi (vous devez toujours cliquer sur le bouton Envoyer)
+   - **Envoyer l’original sans modification** : Envoie le message courant via Thunderbird ; les contrôles d'envoi habituels restent actifs
+   - **Modifier l’e-mail** : Ferme la fenêtre de révision et revient au message inchangé
+   - **Appliquer la suggestion** : Remplace uniquement le corps par la révision affichée et revient à la rédaction ; aucun envoi automatique
+
+Si le message change après la révision, l'envoi et l'application sont bloqués jusqu'à ce que vous réexaminiez le contenu actuel. L'application est également désactivée si les filtres ont omis ou modifié le corps ou si le HTML contient des images ou des liens, afin d'éviter toute perte de contenu. Les réponses de Gemini sont traitées comme du texte non fiable ; les suggestions HTML sont échappées et jamais exécutées.
 
 ## Comprendre les résultats en cache
 

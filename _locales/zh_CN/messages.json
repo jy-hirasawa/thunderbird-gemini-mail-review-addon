@@ -153,7 +153,7 @@
     "description": "Button to replace the compose body with the suggested revision"
   },
   "revisionPrivacyWarning": {
-    "message": "由于隐私过滤器省略或修改了邮件的部分内容，无法应用此建议。请手动检查和编辑，以保留被排除或屏蔽的内容。",
+    "message": "由于隐私过滤器省略或修改了内容，或 HTML 中包含图像或链接，无法安全替换整个正文。请手动检查和编辑，以保留所有内容。",
     "description": "Warning shown when privacy filtering makes applying a revision unsafe"
   },
   "errorSendFailed": {

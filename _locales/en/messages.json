@@ -153,7 +153,7 @@
     "description": "Button to replace the compose body with the suggested revision"
   },
   "revisionPrivacyWarning": {
-    "message": "This revision cannot be applied because privacy filters omitted or changed parts of the email. Review and edit it manually to preserve excluded or masked content.",
+    "message": "This revision cannot safely replace the whole body because privacy filters omitted or changed content, or the HTML contains images or links. Review and edit it manually to preserve all content.",
     "description": "Warning shown when privacy filtering makes applying a revision unsafe"
   },
   "errorSendFailed": {

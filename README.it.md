@@ -12,6 +12,7 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 - 🎯 **Facile da usare**: Clicca semplicemente sull'icona dell'estensione nella finestra di composizione
 - 🛡️ **Opzioni privacy**: Escludi destinatari, citazioni riconosciute o firme; maschera facoltativamente indirizzi email e numeri di telefono
 - 👀 **Anteprima della richiesta**: Esamina il prompt elaborato esatto e il modello selezionato prima dell'invio
+- ✉️ **Azioni dopo la revisione**: Invia il messaggio originale tramite Thunderbird, torna alla bozza invariata o applica la revisione strutturata di Gemini; le revisioni influenzate dai filtri privacy vanno controllate manualmente
 - 🔒 **Archiviazione locale**: le chiavi API e i dati della cache sono salvati localmente in Thunderbird; vedere i limiti sotto
 - 📦 **Cache intelligente**: Memorizza automaticamente le risposte per evitare chiamate API ridondanti per lo stesso contenuto email
 
@@ -80,8 +81,11 @@ Un'estensione per Thunderbird che utilizza l'IA Gemini di Google per revisionare
 5. Rivedi i feedback e i suggerimenti dell'IA
 6. Scegli tra:
    - **Richiedi di nuovo a Gemini**: Ottieni una nuova analisi dall'API (mostrato solo per i risultati dalla cache o quando il contenuto è cambiato)
-   - **Modifica email**: Chiudi il popup e apporta modifiche
-   - **Invia comunque**: Procedi con l'invio (l'email non viene inviata automaticamente - devi ancora cliccare su Invia)
+   - **Invia l’originale senza modifiche**: Invia il messaggio corrente tramite Thunderbird; restano attivi i controlli standard di invio
+   - **Modifica email**: Chiude la finestra di revisione e torna al messaggio invariato
+   - **Applica la modifica suggerita**: Sostituisce solo il corpo con la revisione visualizzata e torna alla composizione; non invia il messaggio
+
+   Se il messaggio cambia dopo la revisione, l'invio e l'applicazione vengono bloccati: controlla di nuovo il contenuto corrente. L'applicazione è disattivata se i filtri privacy hanno escluso o modificato il corpo, oppure se l'HTML contiene immagini o link, per evitare perdite di contenuto.
 
 ### Comportamento della cache
 

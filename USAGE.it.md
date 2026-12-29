@@ -66,8 +66,11 @@ Le richieste API consentono solo `https://generativelanguage.googleapis.com/v1/m
    *Feedback e suggerimenti dell'IA visualizzati*
 
 5. **Agisci sul feedback**
-   - **Modifica email**: Chiudi il popup e apporta modifiche in base ai suggerimenti
-   - **Invia comunque**: Chiudi il popup e procedi con l'invio (devi ancora cliccare sul pulsante Invia)
+   - **Invia l’originale senza modifiche**: Invia il messaggio corrente tramite Thunderbird; restano attivi i controlli standard di invio
+   - **Modifica email**: Chiude la finestra di revisione e torna al messaggio invariato
+   - **Applica la modifica suggerita**: Sostituisce solo il corpo con la revisione visualizzata e torna alla composizione; non invia il messaggio
+
+Se il messaggio cambia dopo la revisione, invio e applicazione vengono bloccati finché non controlli di nuovo il contenuto corrente. L'applicazione è disattivata se i filtri privacy hanno escluso o modificato il corpo oppure se l'HTML contiene immagini o link, per evitare perdite di contenuto. Le risposte di Gemini sono trattate come testo non attendibile; le revisioni HTML vengono sottoposte a escape e non sono mai eseguite.
 
 ## Capire i risultati dalla cache
 

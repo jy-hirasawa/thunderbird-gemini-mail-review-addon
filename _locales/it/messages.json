@@ -153,7 +153,7 @@
     "description": "Button to replace the compose body with the suggested revision"
   },
   "revisionPrivacyWarning": {
-    "message": "Questa modifica non può essere applicata perché i filtri per la privacy hanno escluso o modificato alcune parti dell’email. Verificala e modificala manualmente per conservare i contenuti esclusi o mascherati.",
+    "message": "Non è sicuro sostituire l'intero corpo perché i filtri privacy hanno escluso o modificato contenuti, oppure l'HTML contiene immagini o link. Controllalo e modificalo manualmente per conservare tutto il contenuto.",
     "description": "Warning shown when privacy filtering makes applying a revision unsafe"
   },
   "errorSendFailed": {

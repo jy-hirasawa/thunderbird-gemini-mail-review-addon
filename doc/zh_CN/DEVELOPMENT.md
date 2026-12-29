@@ -12,7 +12,9 @@
 2. 用户点击撰写工具栏中的 "Gemini Mail Review" 按钮
 3. `popup.js` 打开模板选择器和提示编辑器；用户明确启动分析
 4. 加载项应用配置的隐私过滤器来准备请求；如果启用了预览（默认），会在发送前显示预览
-5. 用户批准后，请求才会发送到已配置的 Gemini 端点，结果以纯文本显示。这些措施可以降低风险，但不能防止提示注入，也不能保证 AI 结果准确。
+5. 用户批准后，请求才会发送到已配置的 Gemini 端点，结构化审阅结果以纯文本显示。这些措施可以降低风险，但不能防止提示注入，也不能保证 AI 结果准确。
+
+通过 `generationConfig.responseSchema` 要求 Gemini 返回包含 `review`、`revisedBody` 和 `revisionNeeded` 的 JSON，并在显示或缓存前验证响应。结果操作使用 Thunderbird 的 `compose.sendMessage` 和 `compose.setComposeDetails` API（最低版本分别为 TB 90 和 TB 74）。仅向 `setComposeDetails` 提交正文；发送需要 `compose.send` 权限。每项操作前都会比较撰写内容快照。如果隐私处理改变了正文，或 HTML 中包含图像或链接，将禁用应用建议。HTML 建议会作为文本转义。架构版本 4 会清除旧缓存条目和标签页哈希。
 
 ### 文件结构
 ```
@@ -138,7 +140,7 @@ https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:genera
 - [ ] 测试错误处理（无效 API 密钥）
 - [ ] 使用各种电子邮件格式测试
 - [ ] 使用长电子邮件测试（>10k 字符）
-- [ ] 验证按钮工作（编辑电子邮件、仍然发送）
+- [ ] 验证按钮工作（保持原样发送、编辑电子邮件、应用修改建议）
 
 ### 已处理的边缘情况
 - 空主题/正文/收件人

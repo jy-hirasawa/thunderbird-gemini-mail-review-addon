@@ -12,6 +12,7 @@ Une extension Thunderbird qui utilise l'IA Gemini de Google pour vérifier vos e
 - 🎯 **Facile à utiliser**: Cliquez simplement sur l'icône de l'extension dans la fenêtre de rédaction
 - 🛡️ **Options de confidentialité** : Exclure les destinataires, les citations reconnues ou les signatures ; masquer éventuellement les adresses e-mail et les numéros de téléphone
 - 👀 **Aperçu de la requête** : Examiner le prompt traité exact et le modèle sélectionné avant l'envoi
+- ✉️ **Actions après révision** : Envoyer le message original via Thunderbird, revenir au brouillon inchangé ou appliquer la révision structurée de Gemini ; les suggestions affectées par les filtres de confidentialité doivent être vérifiées manuellement
 - 🔒 **Stockage local** : Les clés API et les données en cache sont stockées localement dans Thunderbird ; voir les limites ci-dessous
 - 📦 **Mise en cache intelligente**: Met automatiquement en cache les réponses pour éviter les appels API redondants pour le même contenu d'e-mail
 
@@ -80,8 +81,11 @@ Une extension Thunderbird qui utilise l'IA Gemini de Google pour vérifier vos e
 5. Examinez les commentaires et suggestions de l'IA
 6. Choisissez soit:
    - **Demander à nouveau à Gemini**: Obtenez une nouvelle analyse de l'API (affiché uniquement pour les résultats mis en cache ou lorsque le contenu a changé)
-   - **Modifier l'e-mail**: Fermez la fenêtre contextuelle et apportez des modifications
-   - **Envoyer quand même**: Procédez à l'envoi (l'e-mail n'est pas envoyé automatiquement - vous devez toujours cliquer sur Envoyer)
+   - **Envoyer l’original sans modification** : Envoie le message courant via Thunderbird ; les contrôles d'envoi habituels restent actifs
+   - **Modifier l’e-mail** : Ferme la fenêtre de révision et revient au message inchangé
+   - **Appliquer la suggestion** : Remplace uniquement le corps par la révision affichée et revient à la rédaction ; aucun envoi automatique
+
+   Si le message a changé après la révision, l'envoi et l'application sont bloqués. Réexaminez le contenu actuel. L'application est désactivée si les filtres ont omis ou modifié le corps, ou si le HTML contient des images ou des liens, afin d'éviter toute perte de contenu.
 
 ### Comportement de la mise en cache
 

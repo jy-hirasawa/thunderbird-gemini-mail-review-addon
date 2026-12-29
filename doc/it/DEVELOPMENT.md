@@ -12,7 +12,9 @@ Questo è un componente aggiuntivo per Thunderbird che integra l'IA Gemini di Go
 2. L'utente clicca sul pulsante "Gemini Mail Review" nella barra degli strumenti di composizione
 3. `popup.js` apre la selezione del modello e l'editor del prompt; l'utente avvia esplicitamente l'analisi
 4. L'estensione prepara la richiesta applicando i filtri privacy configurati e, se l'anteprima è attiva (impostazione predefinita), la mostra prima dell'invio
-5. Dopo l'approvazione, la richiesta viene inviata all'endpoint Gemini configurato e il risultato viene mostrato come testo semplice. Queste misure riducono i rischi, ma non impediscono la prompt injection né garantiscono l'accuratezza dei risultati AI.
+5. Dopo l'approvazione, la richiesta viene inviata all'endpoint Gemini configurato e la revisione strutturata viene mostrata come testo semplice. Queste misure riducono i rischi, ma non impediscono la prompt injection né garantiscono l'accuratezza dei risultati AI.
+
+Gemini riceve uno schema JSON (`review`, `revisedBody`, `revisionNeeded`) tramite `generationConfig.responseSchema`; la risposta viene convalidata prima di essere mostrata o memorizzata nella cache. Le azioni usano le API Thunderbird `compose.sendMessage` e `compose.setComposeDetails` (versioni minime TB 90 e TB 74). A `setComposeDetails` viene passato solo il corpo; l'invio richiede il permesso `compose.send`. Prima di ogni azione viene confrontata una snapshot della composizione. L'applicazione viene disattivata se i filtri privacy modificano il corpo o se l'HTML contiene immagini o link. Le revisioni HTML vengono sottoposte a escape come testo. La versione schema 4 elimina le vecchie voci di cache e gli hash delle schede.
 
 ### Struttura dei file
 ```
@@ -139,7 +141,7 @@ Il componente aggiuntivo supporta fino a 3 modelli di prompt personalizzato che 
 - [ ] Testare la gestione degli errori (chiave API non valida)
 - [ ] Testare con vari formati di email
 - [ ] Testare con email lunghe (>10k caratteri)
-- [ ] Verificare che i pulsanti funzionino (Modifica email, Invia comunque)
+- [ ] Verificare i pulsanti (Invia l’originale senza modifiche, Modifica email, Applica la modifica suggerita)
 
 ### Casi limite gestiti
 - Oggetto/corpo/destinatari vuoti

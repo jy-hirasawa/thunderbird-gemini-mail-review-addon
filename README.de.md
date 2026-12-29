@@ -12,6 +12,7 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 - 🎯 **Einfach zu bedienen**: Klicken Sie einfach auf das Add-on-Symbol im Verfassen-Fenster
 - 🛡️ **Datenschutzoptionen**: Empfänger, erkannte Zitate und Signaturen ausschließen; E-Mail-Adressen und Telefonnummern optional maskieren
 - 👀 **Anfragevorschau**: Exakten verarbeiteten Prompt und das ausgewählte Modell vor dem Senden prüfen
+- ✉️ **Aktionen nach der Prüfung**: Die ursprüngliche Nachricht über Thunderbird senden, zum unveränderten Entwurf zurückkehren oder Geminis strukturierte Textänderung übernehmen; bei Datenschutzfiltern muss der Vorschlag manuell geprüft werden
 - 🔒 **Lokale Speicherung**: API-Schlüssel und Cache-Daten werden lokal in Thunderbird gespeichert; Einschränkungen siehe unten
 - 📦 **Intelligentes Caching**: Speichert automatisch Antworten zwischen, um redundante API-Aufrufe für denselben E-Mail-Inhalt zu vermeiden
 
@@ -80,8 +81,11 @@ Ein Thunderbird-Add-on, das Google's Gemini AI verwendet, um Ihre E-Mails vor de
 5. Überprüfen Sie das KI-Feedback und die Vorschläge
 6. Wählen Sie entweder:
    - **Erneut von Gemini anfordern**: Holen Sie eine neue Analyse von der API (wird nur für zwischengespeicherte Ergebnisse oder bei geändertem Inhalt angezeigt)
-   - **E-Mail bearbeiten**: Schließen Sie das Popup und nehmen Sie Änderungen vor
-   - **Trotzdem senden**: Fahren Sie mit dem Senden fort (die E-Mail wird nicht automatisch gesendet - Sie müssen noch auf Senden klicken)
+   - **Original unverändert senden**: Sendet die aktuelle Nachricht über Thunderbird; die normalen Versandprüfungen gelten weiterhin
+   - **E-Mail bearbeiten**: Schließt das Prüffenster und kehrt zur unveränderten Nachricht zurück
+   - **Änderungsvorschlag übernehmen**: Ersetzt nur den Nachrichtentext und kehrt zum Verfassen zurück; die Nachricht wird nicht gesendet
+
+   Wenn die Nachricht nach der Prüfung geändert wurde, sind Senden und Übernehmen gesperrt. Prüfen Sie den aktuellen Inhalt erneut. Wurden Inhalte durch Datenschutzfilter ausgelassen oder geändert oder enthält HTML Bilder oder Links, ist das Übernehmen gesperrt, damit keine Nachrichteninhalte verloren gehen.
 
 ### Caching-Verhalten
 

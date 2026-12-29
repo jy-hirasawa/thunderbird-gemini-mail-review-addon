@@ -28,7 +28,8 @@ The following screenshots should be captured from Thunderbird and added to this 
 
 5. **popup-results.png** - Screenshot of analysis results:
    - AI feedback and suggestions
-   - Action buttons (Edit Email, Send Anyway, etc.)
+   - Structured review and suggested email body
+   - Actions: Send Original Unchanged, Edit Email, Apply Suggested Revision
 
 6. **popup-cached-result.png** - Screenshot showing a cached result:
    - "📦 Showing cached response" indicator
@@ -59,6 +60,10 @@ The following screenshots should be captured from Thunderbird and added to this 
   - If UI is language-neutral, no suffix needed
 
 ## Current Status
+
+### Result-screen screenshots
+
+The existing `popup-results.png` and `popup-results-ja.png` show the previous button layout and must be recaptured from the updated add-on in Thunderbird. Do not edit or synthesize screenshots to imitate the new UI. Also verify cached-result/content-changed screenshots after recapture; this environment cannot run Thunderbird to produce genuine screenshots, so the image updates remain outstanding.
 
 ### Japanese Screenshots (`-ja.png`)
 

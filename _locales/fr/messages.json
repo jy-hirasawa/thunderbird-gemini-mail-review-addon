@@ -153,7 +153,7 @@
     "description": "Button to replace the compose body with the suggested revision"
   },
   "revisionPrivacyWarning": {
-    "message": "Cette suggestion ne peut pas être appliquée, car les filtres de confidentialité ont omis ou modifié une partie de l’e-mail. Vérifiez-la et modifiez-la manuellement afin de conserver le contenu exclu ou masqué.",
+    "message": "Le corps entier ne peut pas être remplacé sans risque, car les filtres de confidentialité ont omis ou modifié du contenu, ou le HTML contient des images ou des liens. Vérifiez et modifiez-le manuellement pour conserver tout le contenu.",
     "description": "Warning shown when privacy filtering makes applying a revision unsafe"
   },
   "errorSendFailed": {

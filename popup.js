@@ -643,20 +643,18 @@ async function getCurrentComposeTab() {
   const urlParams = new URLSearchParams(window.location.search);
   const tabIdParam = urlParams.get('tabId');
   
-  if (tabIdParam) {
-    // Validate that tabId is a valid numeric string
-    const tabId = parseInt(tabIdParam, 10);
-    if (!isNaN(tabId) && tabId > 0) {
-      // Tab ID provided and valid, get the tab directly
-      try {
-        const tab = await browser.tabs.get(tabId);
-        return tab;
-      } catch (error) {
-        console.error("Error getting tab by ID");
-        // Fall back to querying active tab
-      }
-    } else {
+  if (tabIdParam !== null) {
+    if (!/^[1-9]\d*$/.test(tabIdParam)) {
       console.warn("Invalid tab ID parameter:", tabIdParam);
+      return undefined;
+    }
+    const tabId = Number(tabIdParam);
+    if (!Number.isSafeInteger(tabId)) return undefined;
+    try {
+      return await browser.tabs.get(tabId);
+    } catch (error) {
+      console.error("Error getting tab by ID");
+      return undefined;
     }
   }
   
@@ -925,6 +923,9 @@ function composeSnapshot(details) {
 
 function revisionCanBeApplied(details, privacySettings) {
   const email = getComposeEmailContent(details);
+  if (email.bodyIsHtml &&
+      /<(?:img|picture|video|audio|iframe|object|embed|canvas|svg)\b|<a\b(?=[^>]*\bhref\s*=)/i
+        .test(email.body)) return false;
   const originalText = extractPlainText(email.body, email.bodyIsHtml, {
     excludeQuotedText: false,
     excludeSignature: false
@@ -969,7 +970,9 @@ async function buildRequestIdentity(details, customPrompt, apiEndpoint, privacyS
     privacySettings,
     systemInstruction: prompt.systemInstruction
   });
-  const emailId = await generateEmailId({ prompt, configurationId });
+  const emailId = await generateEmailId({
+    prompt, configurationId, composeSnapshot: composeSnapshot(details)
+  });
   return {
     prompt,
     configurationId,
@@ -1139,10 +1142,11 @@ async function applySuggestedRevision() {
     if (!await reviewIsCurrent()) return;
     const details = await getComposeDetails(reviewContext.tabId);
     const response = reviewContext.response;
-    const bodyUpdate = details.isPlainText === true
+    const bodyIsHtml = getComposeEmailContent(details).bodyIsHtml;
+    const bodyUpdate = !bodyIsHtml
       ? { plainTextBody: response.revisedBody }
       : { body: revisionAsHtml(response.revisedBody) };
-    const originalBody = details.isPlainText === true
+    const originalBody = !bodyIsHtml
       ? { plainTextBody: details.plainTextBody ?? details.body ?? '' }
       : { body: details.body || '' };
     try {

@@ -12,7 +12,9 @@ Il s'agit d'un module complémentaire Thunderbird qui intègre l'IA Gemini de Go
 2. L'utilisateur clique sur le bouton "Gemini Mail Review" dans la barre d'outils de composition
 3. `popup.js` ouvre le sélecteur de modèles et l'éditeur de prompt ; l'utilisateur lance explicitement l'analyse
 4. Le module prépare la requête avec les filtres de confidentialité configurés et affiche un aperçu avant l'envoi si l'aperçu est activé (par défaut)
-5. Après approbation, la requête est envoyée au point de terminaison Gemini configuré et le résultat est affiché en texte brut. Ces mesures réduisent les risques, mais n'empêchent pas l'injection de prompt et ne garantissent pas l'exactitude des réponses de l'IA.
+5. Après approbation, la requête est envoyée au point de terminaison Gemini configuré et la révision structurée est affichée en texte brut. Ces mesures réduisent les risques, mais n'empêchent pas l'injection de prompt et ne garantissent pas l'exactitude des réponses de l'IA.
+
+Gemini reçoit un schéma JSON (`review`, `revisedBody`, `revisionNeeded`) via `generationConfig.responseSchema` ; la réponse est validée avant affichage et mise en cache. Les actions utilisent les API Thunderbird `compose.sendMessage` et `compose.setComposeDetails` (versions minimales TB 90 et TB 74). Seul le corps est transmis à `setComposeDetails` ; l'envoi nécessite la permission `compose.send`. Un instantané de la composition est comparé avant chaque action. L'application est désactivée si les filtres ont modifié le corps ou si le HTML contient des images ou des liens. Les révisions HTML sont échappées comme texte. La version de schéma 4 efface les anciennes entrées de cache et les hachages d'onglet.
 
 ### Structure des fichiers
 ```
@@ -145,7 +147,7 @@ Le module complémentaire prend en charge jusqu'à 3 modèles de prompt personna
 - [ ] Tester la gestion des erreurs (clé API non valide)
 - [ ] Tester avec divers formats d'e-mail
 - [ ] Tester avec de longs e-mails (>10k caractères)
-- [ ] Vérifier que les boutons fonctionnent (Modifier l'e-mail, Envoyer quand même)
+- [ ] Vérifier les boutons (Envoyer l’original sans modification, Modifier l’e-mail, Appliquer la suggestion)
 
 ### Cas limites gérés
 - Sujet/corps/destinataires vides

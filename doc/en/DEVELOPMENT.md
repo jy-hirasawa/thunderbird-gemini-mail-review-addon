@@ -12,7 +12,9 @@ This is a Thunderbird add-on that integrates Google's Gemini AI to review emails
 2. User clicks "Gemini Mail Review" button in compose toolbar
 3. `popup.js` opens the template and prompt editor; the user starts analysis explicitly
 4. The add-on prepares the request, applies the configured privacy filters, and shows a preview before sending when preview is enabled (the default)
-5. After approval, the request is sent to the configured Gemini endpoint and results are displayed as plain text. These measures reduce risk but do not prevent prompt injection or guarantee accurate AI output.
+5. After approval, the request is sent to the configured Gemini endpoint and the structured review is displayed as plain text. These measures reduce risk but do not prevent prompt injection or guarantee accurate AI output.
+
+The request asks Gemini for JSON fields `review`, `revisedBody`, and `revisionNeeded` using `generationConfig.responseSchema`; the response is validated before caching or display. The result actions use Thunderbird's `compose.sendMessage` and `compose.setComposeDetails` APIs (minimum supported versions TB 90 and TB 74, respectively). Only the body is supplied to `setComposeDetails`; `compose.send` permission is required for sending. A compose snapshot is compared before either action, and revisions are disabled if privacy processing changed the body or HTML contains images or links. HTML revisions are escaped as text. Schema version 4 clears legacy cached responses and tab hashes. Compatibility was checked against [Thunderbird's official TB 102 compose API documentation](https://github.com/thunderbird/webext-docs/blob/f453e0e91caec0e3bce05ced06dc5ae3225674c4/compose.rst) and the [current API reference](https://webextension-api.thunderbird.net/en/mv3/compose.html).
 
 ### File Structure
 ```
@@ -143,7 +145,7 @@ The add-on supports up to 3 custom prompt templates that users can configure:
 - [ ] Test error handling (invalid API key)
 - [ ] Test with various email formats
 - [ ] Test with long emails (>10k chars)
-- [ ] Verify buttons work (Edit Email, Send Anyway)
+- [ ] Verify buttons work (Send Original Unchanged, Edit Email, Apply Suggested Revision)
 
 ### Edge Cases Handled
 - Empty subject/body/recipients

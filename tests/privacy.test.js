@@ -35,7 +35,8 @@ function loadBackground(fetchImpl = async () => {}) {
 }
 
 function loadPopup({
-  data = {}, cryptoUtils = {}, runtime = null, compose = null,
+  data = {}, cryptoUtils = {}, runtime = null, compose = null, tabs = null,
+  windowSearch = '',
   onWindowClose = () => {}, onStorageChanged = () => {}
 } = {}) {
   let storageListener;
@@ -89,6 +90,7 @@ function loadPopup({
     browser.runtime = { async getBackgroundPage() { return background; } };
   }
   if (compose) browser.compose = compose;
+  if (tabs) browser.tabs = tabs;
   const document = {
     addEventListener() {},
     getElementById(id) {
@@ -113,7 +115,11 @@ function loadPopup({
   const context = vm.createContext({
     browser,
     document,
-    window: { CryptoUtils: cryptoUtils, close: onWindowClose },
+    window: {
+      CryptoUtils: cryptoUtils, close: onWindowClose,
+      location: { search: windowSearch }
+    },
+    URLSearchParams,
     crypto: webcrypto,
     TextEncoder,
     console: { log() {}, warn() {}, error() {} }
@@ -388,6 +394,83 @@ test('revisions are blocked when privacy filters omit or change body content', (
   assert.equal(context.revisionCanBeApplied(
     { isPlainText: true, plainTextBody: 'Reply\n> quoted text' }, settings
   ), false);
+  assert.equal(context.revisionCanBeApplied(
+    { isPlainText: false, body: '<p>Text</p><img src="cid:image">' }, settings
+  ), false);
+  assert.equal(context.revisionCanBeApplied(
+    { isPlainText: false, body: '<p><a href="https://example.org">Text</a></p>' }, settings
+  ), false);
+});
+
+test('revision controls appear only when a revised body is available', () => {
+  const popup = loadPopup();
+  const details = { isPlainText: true, plainTextBody: 'Body' };
+  popup.context.setReviewContext(17, details, privacyDefaults);
+  popup.context.displayResults({
+    review: 'Review',
+    revisedBody: 'Revised',
+    revisionNeeded: true
+  });
+  assert.equal(popup.elements.get('revision-section').style.display, 'block');
+  assert.equal(popup.elements.get('revision-content').textContent, 'Revised');
+  assert.equal(popup.elements.get('apply-revision').disabled, false);
+
+  popup.context.displayResults({
+    review: 'Review',
+    revisedBody: '',
+    revisionNeeded: false
+  });
+  assert.equal(popup.elements.get('revision-section').style.display, 'none');
+  assert.equal(popup.elements.get('apply-revision').disabled, true);
+});
+
+test('cache identity changes when recipients or attachments change', async () => {
+  const { context } = loadPopup();
+  const settings = { ...privacyDefaults };
+  const endpoint = 'https://generativelanguage.googleapis.com/v1/models/test:generateContent';
+  const base = {
+    isPlainText: true,
+    to: ['person@example.org'],
+    cc: [],
+    bcc: [],
+    subject: 'Subject',
+    plainTextBody: 'Body',
+    attachments: [{ name: 'file.pdf', size: 10 }]
+  };
+  const identity = async details => (await context.buildRequestIdentity(
+    details, '', endpoint, settings
+  )).cacheId;
+  assert.notEqual(await identity(base), await identity({ ...base, cc: ['copy@example.org'] }));
+  assert.notEqual(await identity(base), await identity({
+    ...base, attachments: [{ name: 'other.pdf', size: 10 }]
+  }));
+});
+
+test('a missing or invalid compose tab ID never falls back to another active message', async () => {
+  let queried = 0;
+  let requestedTabId;
+  const tabs = {
+    async get(tabId) {
+      requestedTabId = tabId;
+      throw new Error('compose tab no longer exists');
+    },
+    async query() {
+      queried++;
+      return [{ id: 99 }];
+    }
+  };
+  const missing = loadPopup({ tabs, windowSearch: '?tabId=12' });
+  assert.equal(await missing.context.getCurrentComposeTab(), undefined);
+  assert.equal(requestedTabId, 12);
+  assert.equal(queried, 0);
+
+  const malformed = loadPopup({ tabs, windowSearch: '?tabId=12x' });
+  assert.equal(await malformed.context.getCurrentComposeTab(), undefined);
+  assert.equal(queried, 0);
+
+  const popupMode = loadPopup({ tabs });
+  assert.equal((await popupMode.context.getCurrentComposeTab()).id, 99);
+  assert.equal(queried, 1);
 });
 
 test('send action sends the unchanged compose tab once and closes only after success', async () => {
@@ -429,6 +512,28 @@ test('send action sends the unchanged compose tab once and closes only after suc
   assert.equal(details.subject, 'Subject');
 });
 
+test('a canceled or failed send shows an error without closing or retrying', async () => {
+  const details = { isPlainText: true, plainTextBody: 'Body' };
+  let sendCalls = 0;
+  let closed = false;
+  const popup = loadPopup({
+    compose: {
+      async getComposeDetails() { return details; },
+      async sendMessage() {
+        sendCalls++;
+        throw new Error('send canceled');
+      }
+    },
+    onWindowClose() { closed = true; }
+  });
+  popup.context.setReviewContext(15, details, privacyDefaults);
+  await popup.context.sendOriginalMessage();
+  assert.equal(sendCalls, 1);
+  assert.equal(closed, false);
+  assert.equal(popup.elements.get('error').textContent, 'errorSendFailed');
+  assert.equal(popup.elements.get('send-anyway').disabled, false);
+});
+
 test('applying a revision updates only the compose body and never sends', async () => {
   const details = {
     to: ['person@example.org'], cc: ['copy@example.org'], subject: 'Subject',
@@ -462,6 +567,26 @@ test('applying a revision updates only the compose body and never sends', async 
   assert.equal(details.cc[0], 'copy@example.org');
   assert.equal(details.subject, 'Subject');
   assert.equal(details.attachments[0].name, 'file.pdf');
+});
+
+test('plain-text revision updates only plainTextBody', async () => {
+  const details = { isPlainText: true, plainTextBody: 'Original body' };
+  const updates = [];
+  const popup = loadPopup({
+    compose: {
+      async getComposeDetails() { return details; },
+      async setComposeDetails(tabId, update) {
+        updates.push([tabId, JSON.parse(JSON.stringify(update))]);
+        Object.assign(details, update);
+      }
+    }
+  });
+  popup.context.setReviewContext(16, details, privacyDefaults, false, {
+    review: 'Review', revisedBody: 'Corrected body', revisionNeeded: true
+  });
+  await popup.context.applySuggestedRevision();
+  assert.deepEqual(updates, [[16, { plainTextBody: 'Corrected body' }]]);
+  assert.equal(details.plainTextBody, 'Corrected body');
 });
 
 test('stale reviews cannot send or failed body updates restore the original', async () => {

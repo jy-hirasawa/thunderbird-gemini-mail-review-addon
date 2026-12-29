@@ -66,8 +66,11 @@ API-Anfragen erlauben nur `https://generativelanguage.googleapis.com/v1/models/{
    *KI-Feedback und Vorschläge werden angezeigt*
 
 5. **Reagieren Sie auf das Feedback**
-   - **E-Mail bearbeiten**: Schließen Sie das Popup und nehmen Sie Änderungen basierend auf den Vorschlägen vor
-   - **Trotzdem senden**: Schließen Sie das Popup und fahren Sie mit dem Senden fort (Sie müssen noch auf die Senden-Schaltfläche klicken)
+   - **Original unverändert senden**: Sendet die aktuelle Nachricht über Thunderbird; die normalen Versandprüfungen gelten weiterhin
+   - **E-Mail bearbeiten**: Schließt das Prüffenster und kehrt zur unveränderten Nachricht zurück
+   - **Änderungsvorschlag übernehmen**: Ersetzt nur den Nachrichtentext und kehrt zum Verfassen zurück; die Nachricht wird nicht gesendet
+
+Wurde die Nachricht nach der Prüfung geändert, sind Senden und Übernehmen gesperrt, bis Sie den aktuellen Inhalt erneut prüfen. Das Übernehmen ist auch gesperrt, wenn Datenschutzfilter Inhalte ausgelassen oder geändert haben oder der HTML-Text Bilder oder Links enthält, damit keine Nachrichteninhalte verloren gehen. Gemini-Antworten gelten als nicht vertrauenswürdiger Text; HTML-Vorschläge werden maskiert und nicht ausgeführt.
 
 ## Zwischengespeicherte Ergebnisse verstehen
 

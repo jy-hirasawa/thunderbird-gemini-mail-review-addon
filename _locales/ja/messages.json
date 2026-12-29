@@ -153,7 +153,7 @@
     "description": "Button to replace the compose body with the suggested revision"
   },
   "revisionPrivacyWarning": {
-    "message": "プライバシーフィルターによりメールの一部が除外または変更されたため、この修正案は反映できません。除外・マスキングされた内容を維持するため、手動で確認・編集してください。",
+    "message": "プライバシーフィルターで内容が除外・変更されたか、HTML に画像やリンクが含まれるため、本文全体を安全に置き換えられません。すべての内容を維持するため、手動で確認・編集してください。",
     "description": "Warning shown when privacy filtering makes applying a revision unsafe"
   },
   "errorSendFailed": {

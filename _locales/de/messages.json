@@ -153,7 +153,7 @@
     "description": "Button to replace the compose body with the suggested revision"
   },
   "revisionPrivacyWarning": {
-    "message": "Dieser Vorschlag kann nicht übernommen werden, da Datenschutzfilter Teile der E-Mail ausgelassen oder geändert haben. Prüfen und bearbeiten Sie ihn manuell, damit ausgelassene oder maskierte Inhalte erhalten bleiben.",
+    "message": "Der Nachrichtentext kann nicht sicher vollständig ersetzt werden, weil Datenschutzfilter Inhalte ausgelassen oder geändert haben oder der HTML-Text Bilder oder Links enthält. Prüfen und bearbeiten Sie ihn manuell, damit alle Inhalte erhalten bleiben.",
     "description": "Warning shown when privacy filtering makes applying a revision unsafe"
   },
   "errorSendFailed": {

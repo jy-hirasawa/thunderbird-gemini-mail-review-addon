@@ -68,8 +68,11 @@ API requests accept only `https://generativelanguage.googleapis.com/v1/models/{m
    *AI feedback and suggestions displayed*
 
 5. **Act on Feedback**
-   - **Edit Email**: Close the popup and make changes based on suggestions
-   - **Send Anyway**: Close the popup and proceed to send (you still need to click the Send button)
+   - **Send Original Unchanged**: Send the current compose message through Thunderbird; standard send checks still apply
+   - **Edit Email**: Close the review window and return to the unchanged compose message
+   - **Apply Suggested Revision**: Replace only the body with the displayed revision and return to compose; this does not send the message
+
+If the compose message changes after review, sending and applying are blocked until you review the current message again. Applying is also disabled when privacy filters omitted or changed body content or when HTML contains images or links, to avoid losing message content. Gemini responses are treated as untrusted text; HTML revisions are escaped and never executed.
 
 ## Understanding Cached Results
 

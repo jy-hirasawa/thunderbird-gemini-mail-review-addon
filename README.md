@@ -12,6 +12,7 @@ English | [日本語](README.ja.md) | [Deutsch](README.de.md) | [Français](READ
 - 🎯 **Easy to Use**: Simply click the add-on icon in the compose window
 - 🛡️ **Privacy controls**: Exclude recipients, recognized quoted text, or signatures; optionally mask email addresses and phone numbers
 - 👀 **Request preview**: Review the request body and selected model before approving an API request
+- ✉️ **Review actions**: Send the original compose message, return to editing, or apply Gemini's structured body revision; privacy-filtered revisions must be reviewed manually
 - 🔒 **Local storage**: API keys and cache data are stored locally in Thunderbird; see storage limitations below
 - 📦 **Smart Caching**: Automatically caches responses to avoid redundant API calls for the same email content
 
@@ -90,8 +91,11 @@ The temporary add-on is removed when Thunderbird restarts.
 5. Review the AI feedback and suggestions
 6. Choose to either:
    - **Request Again from Gemini**: Get a fresh analysis from the API (only shown for cached results or when content changed)
-   - **Edit Email**: Close the popup and make changes
-   - **Send Anyway**: Proceed with sending (the email is not sent automatically - you still need to click Send)
+   - **Send Original Unchanged**: Send the current compose message through Thunderbird; standard send checks still apply
+   - **Edit Email**: Close the review window and return to the unchanged compose message
+   - **Apply Suggested Revision**: Replace only the body with the displayed revision and return to compose; this does not send the message
+
+   Sending or applying a revision is blocked if the compose message changed after review. Re-review the current message first. A revision is unavailable when privacy filters omitted or changed body content, or when HTML contains images or links, to avoid losing message content.
 
 ### Caching Behavior
 

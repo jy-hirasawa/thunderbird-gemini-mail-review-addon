@@ -36,3 +36,16 @@ test('initial prompt template options use localized messages', () => {
     assert.match(popup, new RegExp(`<option[^>]*data-i18n="${key}"`));
   }
 });
+
+test('review result exposes the three compose actions and suggested body', () => {
+  const popup = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
+  for (const [id, key] of [
+    ['send-anyway', 'sendAnywayButton'],
+    ['edit-email', 'editEmailButton'],
+    ['apply-revision', 'applyRevisionButton']
+  ]) {
+    assert.match(popup, new RegExp(`<button id="${id}"[^>]*data-i18n="${key}"`));
+  }
+  assert.match(popup, /id="revision-section"/);
+  assert.match(popup, /id="revision-content"/);
+});

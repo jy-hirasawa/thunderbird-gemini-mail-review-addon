@@ -297,3 +297,10 @@ According to the [Gemini API terms](https://ai.google.dev/gemini-api/terms), Goo
 Under the paid-service terms, Google does not use prompts or responses to improve its products, but may log them for a limited time for abuse prevention, security, and required legal or regulatory disclosures. Separately, opting in to [data sharing or the Contributor Tier](https://aistudio.google.com/docs/logs-policy) can allow product improvement under unpaid-service data terms. Paid use does not mean zero retention or unconditional permission to send confidential information.
 
 Applicable terms and data handling may vary by region, contractual terms, and billing configuration; check the current terms and your account settings. The add-on cannot determine or guarantee Google's handling of your data. Masking and quote exclusion do not guarantee removal of all personal or confidential information.
+
+## Compose sending and revision safety
+
+- **Send Original Unchanged** uses Thunderbird's `compose.sendMessage` for the reviewed compose tab and requires `compose.send`. Thunderbird's normal send checks and confirmations remain in control. A rejected send (including cancellation or SMTP failure) is shown as an error; the add-on does not retry automatically.
+- **Apply Suggested Revision** calls `compose.setComposeDetails` with only the body field, so recipients, subject, identity, and attachments are not rewritten. Plain-text output remains text; HTML output is escaped text and is never executed.
+- The result is structured JSON (`review`, `revisedBody`, `revisionNeeded`) and is validated before display. A compose snapshot is checked before send or apply; changed messages must be reviewed again. Applying is disabled if privacy filters changed the body or HTML contains images or links, avoiding silent loss of omitted content.
+- Cache schema version 4 removes earlier cached responses and tab hashes once. New cache entries include the suggested body and retain the existing encryption, expiration, and clearing controls.
